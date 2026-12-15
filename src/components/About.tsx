@@ -1,10 +1,10 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Target, Shield, Zap, Award } from 'lucide-react';
+import { Target, Shield, Zap, Award, BookOpen, Scale, Users, Laptop } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 
 export default function About() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const values = [
     {
@@ -27,6 +27,41 @@ export default function About() {
       title: t('valueAccountability'),
       description: "Dedicated to delivering reliable accounting, audit, and compliance support to our clients."
     }
+  ];
+
+  const knowledgePillars = [
+    {
+      icon: <BookOpen className="w-5 h-5" />,
+      title: language === 'en' ? 'ICAI CPE & Technical Seminars' : 'ICAI CPE एवं तकनीकी सेमिनार',
+      description:
+        language === 'en'
+          ? 'Active participation in Continuing Professional Education (CPE) programs, study circles, and national seminars organized by ICAI and regional branches.'
+          : 'ICAI और क्षेत्रीय शाखाओं द्वारा आयोजित सतत व्यावसायिक शिक्षा (CPE) कार्यक्रमों, अध्ययन मंडलों और राष्ट्रीय सेमिनारों में नियमित भागीदारी।',
+    },
+    {
+      icon: <Scale className="w-5 h-5" />,
+      title: language === 'en' ? 'Statutory & Case-Law Monitoring' : 'वैधानिक एवं निर्णय समीक्षा',
+      description:
+        language === 'en'
+          ? 'Systematic tracking of Income Tax amendments, CBDT & CBIC circulars, GST Council updates, and judicial pronouncements from Tribunals (ITAT / GSTAT) and Courts.'
+          : 'आयकर संशोधन, CBDT एवं CBIC परिपत्र, GST काउंसिल अपडेट और ट्रिब्यूनल (ITAT / GSTAT) तथा न्यायालयों के निर्णयों का नियमित अध्ययन।',
+    },
+    {
+      icon: <Users className="w-5 h-5" />,
+      title: language === 'en' ? 'In-House Knowledge Sharing' : 'आंतरिक ज्ञान-साझाकरण सत्र',
+      description:
+        language === 'en'
+          ? 'Periodic internal technical discussions and case-study briefings with team members and articleship trainees to maintain uniform compliance standards.'
+          : 'समान अनुपालन मानकों को बनाए रखने के लिए टीम के सदस्यों और आर्टिकलशिप प्रशिक्षुओं के साथ नियमित आंतरिक तकनीकी चर्चाएं।',
+    },
+    {
+      icon: <Laptop className="w-5 h-5" />,
+      title: language === 'en' ? 'Updated Standards & Digital Tools' : 'अद्यतन मानक एवं डिजिटल उपकरण',
+      description:
+        language === 'en'
+          ? 'Continuous alignment with revised Accounting & Auditing Standards, e-filing utilities, and structured digital documentation workflows.'
+          : 'संशोधित लेखांकन एवं ऑडिटिंग मानकों, ई-फाइलिंग उपयोगिताओं और व्यवस्थित डिजिटल दस्तावेज़ीकरण प्रक्रियाओं का निरंतर अद्यतन।',
+    },
   ];
 
   const leftVariants = {
@@ -113,6 +148,55 @@ export default function About() {
             ))}
           </motion.div>
         </div>
+
+        {/* Continuous Professional Development / How We Update Our Knowledge */}
+        <motion.div
+          variants={leftVariants}
+          className="mt-24 pt-16 border-t border-[#17332A]/15 dark:border-[#F3F1EA]/15"
+        >
+          <div className="max-w-3xl mb-12">
+            <motion.span
+              variants={itemVariants}
+              className="inline-block text-[10px] tracking-[0.3em] font-bold uppercase bg-[#85D334]/25 text-[#17332A] dark:bg-[#85D334]/15 dark:text-[#85D334] px-3 py-1 rounded-sm mb-4"
+            >
+              {language === 'en' ? 'Continuous Professional Development' : 'सतत व्यावसायिक विकास'}
+            </motion.span>
+            <motion.h3
+              variants={itemVariants}
+              className="text-3xl md:text-5xl font-black tracking-tighter uppercase text-[#17332A] dark:text-[#F3F1EA] mb-4 leading-[0.95]"
+            >
+              {language === 'en' ? 'How We Update Our Knowledge & Skills' : 'हम अपने ज्ञान और कौशल को कैसे अद्यतन रखते हैं'}
+            </motion.h3>
+            <motion.p
+              variants={itemVariants}
+              className="text-sm md:text-base text-[#17332A]/75 dark:text-[#F3F1EA]/75 leading-relaxed"
+            >
+              {language === 'en'
+                ? 'Taxation laws, accounting standards, and regulatory procedures evolve continuously. Our practice follows a disciplined knowledge-update framework so every advisory and compliance engagement reflects current law.'
+                : 'कर कानून, लेखांकन मानक और नियामक प्रक्रियाएं लगातार बदलती रहती हैं। हमारी फर्म एक अनुशासित ज्ञान-अद्यतन प्रणाली का पालन करती है ताकि प्रत्येक कार्य वर्तमान कानून के अनुरूप रहे।'}
+            </motion.p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {knowledgePillars.map((pillar, idx) => (
+              <motion.div
+                key={idx}
+                variants={cardVariants}
+                className="p-7 rounded-lg bg-[#E9E6DC]/60 dark:bg-[#0F231D] border border-[#17332A]/15 dark:border-[#F3F1EA]/15 hover:border-[#85D334] transition-all duration-300 flex flex-col"
+              >
+                <div className="w-10 h-10 rounded-md bg-[#17332A] dark:bg-[#85D334]/15 text-[#85D334] flex items-center justify-center mb-5 shrink-0">
+                  {pillar.icon}
+                </div>
+                <h4 className="text-sm font-bold uppercase tracking-wider text-[#17332A] dark:text-[#F3F1EA] mb-2.5">
+                  {pillar.title}
+                </h4>
+                <p className="text-sm text-[#17332A]/75 dark:text-[#F3F1EA]/75 leading-relaxed">
+                  {pillar.description}
+                </p>
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
       </div>
     </motion.section>
   );
