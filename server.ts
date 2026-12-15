@@ -1,109 +1,222 @@
-import express from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
-import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
+import {
+  contactSchema,
+  scheduleSchema,
+  sanitizeHeader,
+  sanitizeText,
+  SECURITY_HEADERS,
+  PRODUCTION_CSP,
+  createRateLimiter,
+  isAllowedOrigin,
+  createMailTransporter,
+} from './lib/security.ts';
 
 dotenv.config();
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const isProduction = process.env.NODE_ENV === 'production';
+  const PORT = Number.parseInt(process.env.PORT || '3000', 10) || 3000;
 
-  app.use(express.json());
+  // Hide Express fingerprint & trust single reverse proxy for accurate req.ip
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
 
-  // Nodemailer transporter setup
-  const createTransporter = () => {
-    if (!process.env.SMTP_HOST || !process.env.SMTP_PORT || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
-      console.warn("SMTP credentials not fully provided. Emails will not be sent.");
-      return null;
+  // Security headers on all responses
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    for (const [header, value] of Object.entries(SECURITY_HEADERS)) {
+      res.setHeader(header, value);
     }
-    return nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT, 10),
-      secure: process.env.SMTP_PORT === '465',
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-    });
+    if (isProduction) {
+      res.setHeader('Content-Security-Policy', PRODUCTION_CSP);
+    }
+    next();
+  });
+
+  // Strict JSON payload size cap to mitigate DoS
+  app.use(express.json({ limit: '16kb', strict: true }));
+
+  // Origin check + sliding-window rate limiting for API write endpoints
+  const checkApiRateLimit = createRateLimiter({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    maxRequests: 5,
+  });
+
+  const guardApiPost = (req: Request, res: Response, next: NextFunction) => {
+    if (!isAllowedOrigin(req.headers.origin, req.headers.host)) {
+      return res.status(403).json({ error: 'Forbidden origin' });
+    }
+
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const { allowed, retryAfterSeconds } = checkApiRateLimit(`${req.path}:${clientIp}`);
+    if (!allowed) {
+      res.setHeader('Retry-After', String(retryAfterSeconds));
+      return res.status(429).json({
+        error: 'Too many requests. Please try again later.',
+      });
+    }
+
+    next();
   };
 
-  const transporter = createTransporter();
+  // Nodemailer transporter setup
+  const transporter = createMailTransporter();
+  if (!transporter) {
+    console.warn('SMTP credentials not fully provided. Emails will run in fallback mode.');
+  }
   const FIRM_EMAIL = process.env.FIRM_EMAIL || 'admin@carupeshmehta.com';
 
-  app.post('/api/contact', async (req, res) => {
+  // Health check endpoint
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+  });
+
+  app.post('/api/contact', guardApiPost, async (req: Request, res: Response) => {
     try {
-      const { name, email, subject, message } = req.body;
-      
-      if (!name || !email || !subject || !message) {
-        return res.status(400).json({ error: 'Missing required fields' });
+      const parsed = contactSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({
+          error: 'Invalid input',
+          details: parsed.error.issues.map((i) => i.message),
+        });
       }
+
+      const { name, email, subject, message, website } = parsed.data;
+
+      // Honeypot triggered: silently accept to avoid tipping off bots
+      if (website && website.trim().length > 0) {
+        return res.status(200).json({ success: true });
+      }
+
+      const safeName = sanitizeHeader(name);
+      const safeEmail = sanitizeHeader(email);
+      const safeSubject = sanitizeHeader(subject);
+      const safeMessage = sanitizeText(message);
 
       if (transporter) {
         await transporter.sendMail({
           from: `"Website Contact Form" <${process.env.SMTP_USER}>`,
           to: FIRM_EMAIL,
-          replyTo: email,
-          subject: `New Message: ${subject}`,
-          text: `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`,
+          replyTo: safeEmail,
+          subject: `New Message: ${safeSubject}`,
+          text: `Name: ${safeName}\nEmail: ${safeEmail}\n\nMessage:\n${safeMessage}`,
         });
       } else {
-        console.log(`[Mock Email] To: ${FIRM_EMAIL}, Subject: ${subject}`);
+        console.info(`[Fallback Contact] Received inquiry for ${FIRM_EMAIL}`);
       }
 
-      res.status(200).json({ success: true });
+      return res.status(200).json({ success: true });
     } catch (error) {
-      console.error('Error sending email:', error);
-      res.status(500).json({ error: 'Failed to send email' });
+      console.error('Error in /api/contact:', error instanceof Error ? error.message : 'Unknown error');
+      return res.status(500).json({ error: 'Unable to process request right now' });
     }
   });
 
-  app.post('/api/schedule', async (req, res) => {
+  app.post('/api/schedule', guardApiPost, async (req: Request, res: Response) => {
     try {
-      const { name, email, date, time, serviceType } = req.body;
-      
-      if (!name || !email || !date || !time || !serviceType) {
-        return res.status(400).json({ error: 'Missing required fields' });
+      const parsed = scheduleSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({
+          error: 'Invalid input',
+          details: parsed.error.issues.map((i) => i.message),
+        });
       }
+
+      const { name, email, phone, date, time, serviceType, website } = parsed.data;
+
+      // Honeypot triggered: silently accept without sending email
+      if (website && website.trim().length > 0) {
+        return res.status(200).json({ success: true });
+      }
+
+      const safeName = sanitizeHeader(name);
+      const safeEmail = sanitizeHeader(email);
+      const safePhone = sanitizeHeader(phone || 'Not provided');
+      const safeDate = sanitizeHeader(date);
+      const safeTime = sanitizeHeader(time);
+      const safeService = sanitizeHeader(serviceType);
 
       if (transporter) {
         await transporter.sendMail({
-          from: `"Website Schedule Form" <${process.env.SMTP_USER}>`,
+          from: `"Website Consultation Booking" <${process.env.SMTP_USER}>`,
           to: FIRM_EMAIL,
-          replyTo: email,
-          subject: `New Consultation Request: ${serviceType}`,
-          text: `Name: ${name}\nEmail: ${email}\nPreferred Date: ${date}\nPreferred Time: ${time}\nService Interest: ${serviceType}`,
+          replyTo: safeEmail,
+          subject: `New Consultation Request: ${safeService}`,
+          text: [
+            `Name: ${safeName}`,
+            `Email: ${safeEmail}`,
+            `Phone: ${safePhone}`,
+            `Service Interest: ${safeService}`,
+            `Preferred Date: ${safeDate}`,
+            `Preferred Time: ${safeTime}`,
+          ].join('\n'),
         });
       } else {
-        console.log(`[Mock Email] To: ${FIRM_EMAIL}, Subject: Consultation Request for ${serviceType}`);
+        console.info(`[Fallback Schedule] Received booking request for ${safeService}`);
       }
 
-      res.status(200).json({ success: true });
+      return res.status(200).json({ success: true });
     } catch (error) {
-      console.error('Error sending email:', error);
-      res.status(500).json({ error: 'Failed to send email' });
+      console.error('Error in /api/schedule:', error instanceof Error ? error.message : 'Unknown error');
+      return res.status(500).json({ error: 'Unable to process request right now' });
     }
   });
 
-  // Vite middleware for development
-  if (process.env.NODE_ENV !== "production") {
+  // Catch-all for unknown /api/* routes (return JSON 404 instead of index.html)
+  app.all('/api/*', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API route not found' });
+  });
+
+  // Central error handler (handles malformed JSON without leaking stack traces)
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof SyntaxError && 'body' in err) {
+      return res.status(400).json({ error: 'Invalid JSON payload' });
+    }
+    console.error('Unhandled server error:', err instanceof Error ? err.message : 'Unknown error');
+    return res.status(500).json({ error: 'Internal server error' });
+  });
+
+  // Vite middleware for development or static build in production
+  if (!isProduction) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
-      appType: "spa",
+      appType: 'spa',
     });
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (req, res) => {
+    app.use(
+      express.static(distPath, {
+        etag: true,
+        maxAge: '1d',
+        index: false,
+      })
+    );
+    app.get('*', (_req: Request, res: Response) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on http://localhost:${PORT}`);
   });
+
+  // Graceful shutdown
+  const shutdown = (signal: string) => {
+    console.log(`Received ${signal}. Closing server gracefully...`);
+    server.close(() => {
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 startServer();

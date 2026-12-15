@@ -15,6 +15,7 @@ interface BookingForm {
   phone: string;
   date: string;
   time: string;
+  website: string; // Anti-bot honeypot
 }
 
 const initialForm: BookingForm = {
@@ -24,6 +25,7 @@ const initialForm: BookingForm = {
   phone: '',
   date: '',
   time: '',
+  website: '',
 };
 
 export default function ConsultationModal({ isOpen, onClose }: ConsultationModalProps) {
@@ -31,6 +33,7 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
   const [form, setForm] = useState<BookingForm>(initialForm);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -63,8 +66,9 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
+    setErrorMsg('');
     try {
-      await fetch('/api/schedule', {
+      const response = await fetch('/api/schedule', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -74,18 +78,40 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
           date: form.date,
           time: form.time,
           serviceType: form.service,
+          website: form.website,
         }),
       });
+
+      if (response.status === 429) {
+        setErrorMsg(
+          language === 'en'
+            ? 'Too many booking attempts. Please wait a few minutes or reach us via WhatsApp.'
+            : 'बहुत अधिक प्रयास किए गए हैं। कृपया कुछ मिनट प्रतीक्षा करें या व्हाट्सएप पर संपर्क करें।'
+        );
+        return;
+      }
+
+      if (response.status === 400) {
+        const data = await response.json().catch(() => ({}));
+        setErrorMsg(
+          (Array.isArray(data.details) && data.details[0]) ||
+            (language === 'en' ? 'Please check the form fields and try again.' : 'कृपया फॉर्म विवरण जांचें और पुनः प्रयास करें।')
+        );
+        return;
+      }
+
+      setSubmitted(true);
     } catch {
-      // Static deployments (Netlify/Vercel) may not have a backend endpoint; still show confirmation with direct Email/WhatsApp handoff
+      // Static hosting without an active API endpoint still completes with WhatsApp/Email handoff
+      setSubmitted(true);
     } finally {
       setSubmitting(false);
-      setSubmitted(true);
     }
   };
 
   const handleResetAndClose = () => {
     setSubmitted(false);
+    setErrorMsg('');
     setForm(initialForm);
     onClose();
   };
@@ -195,6 +221,25 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
+                {/* Invisible anti-bot honeypot */}
+                <div className="sr-only" aria-hidden="true">
+                  <label htmlFor="consult-website">Website</label>
+                  <input
+                    id="consult-website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={form.website}
+                    onChange={(e) => handleChange('website', e.target.value)}
+                  />
+                </div>
+
+                {errorMsg && (
+                  <div className="p-3 rounded-sm bg-[#17332A] text-[#85D334] border border-[#85D334]/40 text-xs font-mono">
+                    {errorMsg}
+                  </div>
+                )}
+
                 {/* Name */}
                 <div>
                   <label htmlFor="consult-name" className="block text-[10px] tracking-[0.2em] font-bold uppercase text-[#17332A]/80 dark:text-[#85D334] mb-1.5">
