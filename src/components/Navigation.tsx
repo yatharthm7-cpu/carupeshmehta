@@ -53,7 +53,7 @@ export default function Navigation({ onOpenConsultation }: NavigationProps) {
           <div className="bg-[#F3F1EA] px-2 py-1 rounded-md border border-[#17332A]/12 dark:border-[#85D334]/35 shadow-sm group-hover:border-[#85D334] group-hover:shadow-md transition-all duration-300">
             <img 
               src="/RM&A Logo.png" 
-              alt="RM&A - Reliable Methodical Accountable" 
+              alt="RM&A - Rupesh Mehta & Associates" 
               className={`${isScrolled ? 'h-12 sm:h-14' : 'h-14 sm:h-16'} w-auto object-contain transition-all duration-300 group-hover:scale-[1.03]`}
             />
           </div>

@@ -60,7 +60,7 @@ export default function Articleship() {
             </motion.h3>
             
             <motion.p variants={itemVariants} className="text-xl md:text-2xl leading-snug font-serif italic text-[#17332A]/85 dark:text-[#F3F1EA]/85 mb-8">
-              Shape your financial expertise inside a practice spanning 28+ years of industry-leading excellence.
+              Build your practical financial and regulatory foundation within a Chartered Accountancy practice spanning 28+ years.
             </motion.p>
             
             <motion.p variants={itemVariants} className="text-sm text-[#17332A]/70 dark:text-[#F3F1EA]/75 mb-8 leading-relaxed max-w-xl">

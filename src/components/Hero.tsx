@@ -103,8 +103,8 @@ export default function Hero({ onOpenConsultation }: HeroProps) {
                 transition={{ duration: 0.8, delay: 0.8, ease: "easeOut" }}
                 className="absolute -bottom-8 -left-8 bg-[#17332A] dark:bg-[#0F231D] border border-[#85D334]/40 text-[#F3F1EA] p-8 shadow-2xl"
               >
-                <p className="text-6xl font-light tracking-tighter text-[#F3F1EA]">100<span className="text-xl align-top ml-1 font-bold text-[#85D334]">%</span></p>
-                <p className="text-[10px] tracking-[0.2em] uppercase font-bold mt-2 text-[#85D334]">{t('clientSatisfaction')}</p>
+                <p className="text-5xl font-light tracking-tighter text-[#F3F1EA]">1999</p>
+                <p className="text-[10px] tracking-[0.2em] uppercase font-bold mt-2 text-[#85D334]">Practicing Since</p>
               </motion.div>
             </div>
           </motion.div>

@@ -70,19 +70,11 @@ export default function Footer() {
               </li>
               <li className="flex items-start">
                 <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>GST Compliance Review – A unique concept for law abide management</span>
+                <span>GST Compliance Review</span>
               </li>
               <li className="flex items-start">
                 <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>Risk Management</span>
-              </li>
-              <li className="flex items-start">
-                <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>Information System Audit</span>
-              </li>
-              <li className="flex items-start">
-                <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>Fraud and detection and Forensic Audit and Business intelligence</span>
+                <span>Business Development Planning</span>
               </li>
               <li className="flex items-start">
                 <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
@@ -110,14 +102,6 @@ export default function Footer() {
                 <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
                 <span>Handling GSTAT Appeal Work for Central and State GST Both in various States</span>
               </li>
-              <li className="flex items-start">
-                <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>VAT</span>
-              </li>
-              <li className="flex items-start">
-                <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>Labour Law Related Services</span>
-              </li>
             </ul>
           </div>
 
@@ -141,12 +125,12 @@ export default function Footer() {
             <a href="#" className="flex items-center gap-4 mb-8 w-fit group bg-[#F3F1EA] p-4 rounded-sm">
               <img 
                 src="/RM&A Logo.png" 
-                alt="RM&A - Reliable Methodical Accountable" 
+                alt="RM&A - Rupesh Mehta & Associates" 
                 className="h-12 md:h-16 w-auto object-contain"
               />
             </a>
             <p className="text-[#F3F1EA]/75 font-serif italic leading-relaxed max-w-md text-base">
-              Providing expert financial, taxation, and advisory services. We are dedicated to delivering precision, integrity, and exceptional value to our clients, acting as a catalyst for their growth.
+              Providing professional financial, taxation, auditing, and advisory services with a focus on statutory compliance, integrity, and methodical guidance.
             </p>
           </div>
           
@@ -240,13 +224,18 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="pt-8 border-t border-[#F3F1EA]/15 flex flex-col md:flex-row justify-between items-center gap-6">
-          <p className="text-[10px] tracking-[0.2em] uppercase font-bold text-[#F3F1EA]/60">
-            &copy; {currentYear} CA Rupesh Mehta & Associates. All rights reserved.
+        <div className="pt-8 border-t border-[#F3F1EA]/15 space-y-4">
+          <p className="text-[11px] font-mono text-[#F3F1EA]/55 leading-relaxed">
+            Disclaimer: In accordance with the Website Guidelines of the Institute of Chartered Accountants of India (ICAI), this website is designed on a pull-model basis solely for providing general information upon user request and does not constitute advertisement or solicitation of professional work.
           </p>
-          <div className="flex gap-8 text-[10px] tracking-[0.2em] uppercase font-bold text-[#F3F1EA]/60">
-            <a href="#" className="hover:text-[#85D334] transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-[#85D334] transition-colors">Terms of Service</a>
+          <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+            <p className="text-[10px] tracking-[0.2em] uppercase font-bold text-[#F3F1EA]/60">
+              &copy; {currentYear} CA Rupesh Mehta & Associates. All rights reserved.
+            </p>
+            <div className="flex gap-8 text-[10px] tracking-[0.2em] uppercase font-bold text-[#F3F1EA]/60">
+              <a href="#" className="hover:text-[#85D334] transition-colors">Privacy Policy</a>
+              <a href="#" className="hover:text-[#85D334] transition-colors">Terms of Service</a>
+            </div>
           </div>
         </div>
       </div>

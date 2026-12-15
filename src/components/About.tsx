@@ -10,22 +10,22 @@ export default function About() {
     {
       icon: <Shield className="w-6 h-6" />,
       title: t('valueIntegrity'),
-      description: "We uphold the highest ethical standards in all our professional engagements."
+      description: "We adhere to ICAI ethical standards and professional independence in all engagements."
     },
     {
       icon: <Target className="w-6 h-6" />,
       title: t('valuePrecision'),
-      description: "Attention to detail that ensures flawless financial reporting and compliance."
+      description: "Methodical attention to detail in financial reporting, taxation, and statutory compliance."
     },
     {
       icon: <Zap className="w-6 h-6" />,
       title: t('valueCommitment'),
-      description: "Proactive advice adapted to the ever-changing tax and economic landscape."
+      description: "Timely professional guidance aligned with evolving tax laws and regulatory frameworks."
     },
     {
       icon: <Award className="w-6 h-6" />,
       title: t('valueAccountability'),
-      description: "Committed to delivering superior value and strategic insights to our clients."
+      description: "Dedicated to delivering reliable accounting, audit, and compliance support to our clients."
     }
   ];
 
@@ -88,7 +88,7 @@ export default function About() {
             
             <motion.div variants={itemVariants} className="grid grid-cols-2 gap-12 border-t border-[#17332A]/15 dark:border-[#F3F1EA]/15 pt-10 col-span-2">
               <div className="space-y-2">
-                <p className="text-5xl font-light tracking-tighter text-[#17332A] dark:text-[#F3F1EA]">2000<span className="text-xl align-top font-bold text-[#85D334]">+</span></p>
+                <p className="text-5xl font-light tracking-tighter text-[#17332A] dark:text-[#F3F1EA]">3200<span className="text-xl align-top font-bold text-[#85D334]">+</span></p>
                 <p className="text-[10px] font-bold uppercase tracking-widest text-[#17332A]/65 dark:text-[#F3F1EA]/65">{t('clientsServedLabel')}</p>
               </div>
               <div className="space-y-2 border-l border-[#17332A]/15 dark:border-[#F3F1EA]/15 pl-12">

@@ -83,9 +83,9 @@ const translations: Record<Language, Record<string, string>> = {
     languageSelect: 'Language',
 
     // Hero
-    acceptingClients: 'Accepting New Clients',
-    heroHeadline: 'Expert Financial Guidance You Can Trust.',
-    heroSubheadline: 'Comprehensive accounting, taxation, and advisory services tailored for businesses and individuals aiming for financial excellence.',
+    acceptingClients: 'Practicing Chartered Accountants • Est. 1999',
+    heroHeadline: 'Financial & Tax Guidance You Can Trust.',
+    heroSubheadline: 'Accounting, taxation, auditing, and advisory services structured for businesses and individuals.',
     scheduleConsultation: 'Schedule a Consultation',
     exploreServices: 'Explore Services',
     professional: 'Professional',
@@ -97,7 +97,7 @@ const translations: Record<Language, Record<string, string>> = {
     aboutTitle: 'A Legacy of Trust & Financial Excellence',
     aboutText1: 'Based in Ahmedabad, Gujarat, CA Rupesh Mehta brings over 28 years of specialized experience in taxation, corporate advisory, and strategic financial advisory.',
     aboutText2: 'As the founder of Rupesh Mehta & Associates, practicing since 1999, his firm goes beyond conventional accounting to serve as a robust statutory and strategic partner. They provide expert guidance in direct and indirect taxation, audit, and complex assessment representation before key tax authorities.',
-    clientsServedCount: '2000+',
+    clientsServedCount: '3200+',
     clientsServedLabel: 'Clients Served Till Date',
     yearsOfExperienceLabel: 'Years of Experience',
     valueIntegrity: 'Integrity',
@@ -150,9 +150,9 @@ const translations: Record<Language, Record<string, string>> = {
     languageSelect: 'भाषा',
 
     // Hero
-    acceptingClients: 'नए ग्राहक आमंत्रित हैं',
+    acceptingClients: 'प्रैक्टिसिंग चार्टर्ड अकाउंटेंट्स • स्थापित 1999',
     heroHeadline: 'विश्वसनीय वित्तीय एवं कर मार्गदर्शन।',
-    heroSubheadline: 'वित्तीय उत्कृष्टता का लक्ष्य रखने वाले व्यवसायों और व्यक्तियों के लिए अनुकूलित व्यावहारिक लेखांकन, कराधान और सलाहकार सेवाएं।',
+    heroSubheadline: 'व्यवसायों और व्यक्तियों के लिए व्यवस्थित लेखांकन, कराधान, ऑडिट और सलाहकार सेवाएं।',
     scheduleConsultation: 'परामर्श का समय लें',
     exploreServices: 'हमारी सेवाएं देखें',
     professional: 'पेशेवर सीए',
@@ -164,7 +164,7 @@ const translations: Record<Language, Record<string, string>> = {
     aboutTitle: 'विश्वास और वित्तीय उत्कृष्टता की एक विरासत',
     aboutText1: 'अहमदाबाद, गुजरात में स्थित, सीए रुपेश मेहता कराधान, कॉर्पोरेट सलाहकार और रणनीतिक वित्तीय सलाहकार में 28 से अधिक वर्षों का विशिष्ट अनुभव रखते हैं।',
     aboutText2: '1999 से प्रैक्टिस कर रहे रुपेश मेहता एंड एसोसिएट्स के संस्थापक के रूप में, उनकी फर्म पारंपरिक लेखांकन से आगे बढ़कर एक मजबूत वैधानिक और रणनीतिक भागीदार के रूप में कार्य करती है। वे प्रत्यक्ष और अप्रत्यक्ष कराधान, ऑडिट और कर अधिकारियों के समक्ष प्रतिनिधित्व में विशेषज्ञ मार्गदर्शन प्रदान करते हैं।',
-    clientsServedCount: '2000+',
+    clientsServedCount: '3200+',
     clientsServedLabel: 'अब तक सेवा प्राप्त ग्राहक',
     yearsOfExperienceLabel: 'वर्षों का अनुभव',
     valueIntegrity: 'ईमानदारी',
