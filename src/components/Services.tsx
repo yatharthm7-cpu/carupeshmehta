@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { FileText, Building2, Briefcase, Calculator, X, CheckCircle2, Calendar } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
+import { Link } from '../RouterContext';
 
 interface ServicesProps {
   onOpenConsultation: () => void;
@@ -126,7 +127,7 @@ export default function Services({ onOpenConsultation }: ServicesProps) {
   return (
     <motion.section 
       id="services" 
-      className="py-24 bg-[#17332A] dark:bg-[#0F231D] text-[#F3F1EA]"
+      className="pt-36 pb-24 min-h-[75vh] bg-[#17332A] dark:bg-[#0F231D] text-[#F3F1EA]"
       initial="hidden"
       whileInView="visible"
       viewport={{ once: true, margin: "-100px" }}
@@ -254,13 +255,13 @@ export default function Services({ onOpenConsultation }: ServicesProps) {
                   <Calendar size={14} />
                   {t('bookConsultation')}
                 </button>
-                <a
-                  href="#contact"
+                <Link
+                  to="/contact"
                   onClick={() => setSelectedService(null)}
                   className="inline-flex items-center justify-center py-3.5 px-5 border border-[#17332A]/25 dark:border-[#F3F1EA]/25 text-[#17332A] dark:text-[#F3F1EA] hover:border-[#85D334] text-[10px] tracking-[0.2em] font-bold uppercase rounded-sm transition-colors"
                 >
                   Contact Office
-                </a>
+                </Link>
               </div>
             </motion.div>
           </div>

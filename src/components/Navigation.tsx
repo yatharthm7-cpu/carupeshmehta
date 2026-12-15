@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Menu, X, Sun, Moon, Globe } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
+import { Link, useRouter, type AppRoute } from '../RouterContext';
 
 interface NavigationProps {
   onOpenConsultation: () => void;
@@ -8,6 +9,7 @@ interface NavigationProps {
 
 export default function Navigation({ onOpenConsultation }: NavigationProps) {
   const { language, setLanguage, t } = useLanguage();
+  const { currentPath } = useRouter();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [theme, setTheme] = useState(() => {
@@ -37,19 +39,19 @@ export default function Navigation({ onOpenConsultation }: NavigationProps) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const navLinks = [
-    { name: t('home'), href: '#home' },
-    { name: t('about'), href: '#about' },
-    { name: t('services'), href: '#services' },
-    { name: t('articleship'), href: '#articleship' },
-    { name: t('faq'), href: '#faq' },
-    { name: t('contact'), href: '#contact' },
+  const navLinks: { name: string; to: AppRoute }[] = [
+    { name: t('home'), to: '/' },
+    { name: t('about'), to: '/about' },
+    { name: t('services'), to: '/services' },
+    { name: t('articleship'), to: '/articleship' },
+    { name: t('faq'), to: '/faq' },
+    { name: t('contact'), to: '/contact' },
   ];
 
   return (
     <header className={`fixed top-0 w-full z-50 transition-all duration-300 ${isScrolled ? 'bg-[#F3F1EA]/95 dark:bg-[#17332A]/95 backdrop-blur-md shadow-sm py-2.5 border-b border-[#17332A]/10 dark:border-[#F3F1EA]/10' : 'bg-[#F3F1EA] dark:bg-[#17332A] py-3.5 border-b border-[#17332A]/10 dark:border-[#F3F1EA]/10'}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center gap-4">
-        <a href="#home" className="flex items-center gap-3 sm:gap-3.5 group flex-shrink-0">
+        <Link to="/" className="flex items-center gap-3 sm:gap-3.5 group flex-shrink-0">
           <div className="transition-all duration-300">
             <img 
               src="/ca-india-logo.png" 
@@ -65,19 +67,26 @@ export default function Navigation({ onOpenConsultation }: NavigationProps) {
               Chartered Accountants
             </span>
           </div>
-        </a>
+        </Link>
 
         {/* Desktop Nav */}
         <nav className="hidden xl:flex gap-5 2xl:gap-6 items-center">
-          {navLinks.map((link) => (
-            <a 
-              key={link.name} 
-              href={link.href}
-              className="text-xs font-bold tracking-wider uppercase text-[#17332A]/75 hover:text-[#17332A] dark:text-[#F3F1EA]/80 dark:hover:text-[#85D334] transition-colors whitespace-nowrap"
-            >
-              {link.name}
-            </a>
-          ))}
+          {navLinks.map((link) => {
+            const isActive = currentPath === link.to;
+            return (
+              <Link
+                key={link.to}
+                to={link.to}
+                className={`text-xs font-bold tracking-wider uppercase transition-colors whitespace-nowrap pb-1 border-b-2 ${
+                  isActive
+                    ? 'border-[#85D334] text-[#17332A] dark:text-[#85D334]'
+                    : 'border-transparent text-[#17332A]/75 hover:text-[#17332A] dark:text-[#F3F1EA]/80 dark:hover:text-[#85D334]'
+                }`}
+              >
+                {link.name}
+              </Link>
+            );
+          })}
           
           {/* Language Selector desktop */}
           <div className="flex bg-[#E9E6DC] dark:bg-[#0F231D] p-0.5 rounded-full border border-[#17332A]/10 dark:border-[#F3F1EA]/15 shrink-0 items-center gap-1">
@@ -149,16 +158,23 @@ export default function Navigation({ onOpenConsultation }: NavigationProps) {
       {/* Mobile Nav */}
       {mobileMenuOpen && (
         <div className="xl:hidden absolute top-full left-0 w-full bg-[#F3F1EA] dark:bg-[#17332A] shadow-xl py-4 px-4 flex flex-col gap-2 border-t border-[#17332A]/10 dark:border-[#F3F1EA]/10">
-          {navLinks.map((link) => (
-            <a 
-              key={link.name} 
-              href={link.href}
-              className="text-[#17332A] dark:text-[#F3F1EA] text-[11px] font-semibold tracking-widest uppercase py-3 px-4 hover:bg-[#17332A]/5 dark:hover:bg-[#F3F1EA]/5 border-b border-[#17332A]/10 dark:border-[#F3F1EA]/10 last:border-0"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              {link.name}
-            </a>
-          ))}
+          {navLinks.map((link) => {
+            const isActive = currentPath === link.to;
+            return (
+              <Link
+                key={link.to}
+                to={link.to}
+                className={`text-[11px] font-bold tracking-widest uppercase py-3 px-4 border-b border-[#17332A]/10 dark:border-[#F3F1EA]/10 last:border-0 ${
+                  isActive
+                    ? 'bg-[#17332A] text-[#85D334] dark:bg-[#85D334] dark:text-[#17332A]'
+                    : 'text-[#17332A] dark:text-[#F3F1EA] hover:bg-[#17332A]/5 dark:hover:bg-[#F3F1EA]/5'
+                }`}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                {link.name}
+              </Link>
+            );
+          })}
 
           {/* Mobile Language segment bar inside menu */}
           <div className="flex items-center justify-between py-3 px-4 border-b border-[#17332A]/10 dark:border-[#F3F1EA]/10">

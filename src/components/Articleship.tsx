@@ -33,7 +33,7 @@ export default function Articleship() {
   };
 
   return (
-    <section id="articleship" className="py-24 bg-[#E9E6DC]/50 dark:bg-[#0F231D] border-t border-[#17332A]/10 dark:border-[#F3F1EA]/10 relative overflow-hidden transition-colors duration-300">
+    <section id="articleship" className="pt-36 pb-24 min-h-[75vh] bg-[#E9E6DC]/50 dark:bg-[#0F231D] relative overflow-hidden transition-colors duration-300">
       {/* Decorative lime accents */}
       <div className="absolute top-0 right-0 w-96 h-96 bg-[#85D334]/12 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-80 h-80 bg-[#85D334]/8 rounded-full blur-2xl pointer-events-none" />

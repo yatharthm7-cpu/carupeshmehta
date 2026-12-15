@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, useScroll, useSpring } from 'motion/react';
 import { LanguageProvider } from './LanguageContext';
+import { RouterProvider, useRouter, type AppRoute } from './RouterContext';
 import Navigation from './components/Navigation';
 import Hero from './components/Hero';
 import About from './components/About';
@@ -12,39 +13,73 @@ import Footer from './components/Footer';
 import WhatsAppWidget from './components/WhatsAppWidget';
 import ConsultationModal from './components/ConsultationModal';
 
-export default function App() {
+const PAGE_TITLES: Record<AppRoute, string> = {
+  '/': 'CA Rupesh Mehta & Associates | Chartered Accountants',
+  '/about': 'About Us | CA Rupesh Mehta & Associates',
+  '/services': 'Services | CA Rupesh Mehta & Associates',
+  '/articleship': 'Articleship & Internships | CA Rupesh Mehta & Associates',
+  '/faq': 'FAQ | CA Rupesh Mehta & Associates',
+  '/contact': 'Contact Us | CA Rupesh Mehta & Associates',
+};
+
+function AppShell() {
+  const { currentPath } = useRouter();
   const [isConsultationOpen, setIsConsultationOpen] = useState(false);
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 100,
     damping: 30,
-    restDelta: 0.001
+    restDelta: 0.001,
   });
 
+  useEffect(() => {
+    document.title = PAGE_TITLES[currentPath] || PAGE_TITLES['/'];
+  }, [currentPath]);
+
+  const renderPage = () => {
+    switch (currentPath) {
+      case '/about':
+        return <About />;
+      case '/services':
+        return <Services onOpenConsultation={() => setIsConsultationOpen(true)} />;
+      case '/articleship':
+        return <Articleship />;
+      case '/faq':
+        return <FAQ />;
+      case '/contact':
+        return <Contact />;
+      case '/':
+      default:
+        return <Hero onOpenConsultation={() => setIsConsultationOpen(true)} />;
+    }
+  };
+
   return (
-    <LanguageProvider>
-      <div className="min-h-screen bg-[#F3F1EA] dark:bg-[#17332A] text-[#17332A] dark:text-[#F3F1EA] font-sans transition-colors duration-300">
-        <motion.div
-          className="fixed top-0 left-0 right-0 h-1 bg-[#85D334] origin-left z-[100]"
-          style={{ scaleX }}
-        />
-        <Navigation onOpenConsultation={() => setIsConsultationOpen(true)} />
-        <main>
-          <Hero onOpenConsultation={() => setIsConsultationOpen(true)} />
-          <About />
-          <Services onOpenConsultation={() => setIsConsultationOpen(true)} />
-          <Articleship />
-          <FAQ />
-        </main>
-        <Footer />
-        <Contact />
-        <WhatsAppWidget />
-        <ConsultationModal
-          isOpen={isConsultationOpen}
-          onClose={() => setIsConsultationOpen(false)}
-        />
-      </div>
-    </LanguageProvider>
+    <div className="min-h-screen flex flex-col bg-[#F3F1EA] dark:bg-[#17332A] text-[#17332A] dark:text-[#F3F1EA] font-sans transition-colors duration-300">
+      <motion.div
+        className="fixed top-0 left-0 right-0 h-1 bg-[#85D334] origin-left z-[100]"
+        style={{ scaleX }}
+      />
+      <Navigation onOpenConsultation={() => setIsConsultationOpen(true)} />
+      <main className="flex-grow" key={currentPath}>
+        {renderPage()}
+      </main>
+      <Footer />
+      <WhatsAppWidget />
+      <ConsultationModal
+        isOpen={isConsultationOpen}
+        onClose={() => setIsConsultationOpen(false)}
+      />
+    </div>
   );
 }
 
+export default function App() {
+  return (
+    <LanguageProvider>
+      <RouterProvider>
+        <AppShell />
+      </RouterProvider>
+    </LanguageProvider>
+  );
+}

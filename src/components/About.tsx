@@ -67,7 +67,7 @@ export default function About() {
   return (
     <motion.section 
       id="about" 
-      className="py-24 bg-[#F3F1EA] dark:bg-[#17332A] border-t border-[#17332A]/10 dark:border-[#F3F1EA]/10 transition-colors duration-300"
+      className="pt-36 pb-24 min-h-[75vh] bg-[#F3F1EA] dark:bg-[#17332A] transition-colors duration-300"
       initial="hidden"
       whileInView="visible"
       viewport={{ once: true, margin: "-100px" }}
