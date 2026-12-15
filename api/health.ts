@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { SECURITY_HEADERS } from '../lib/security';
+import { SECURITY_HEADERS } from '../lib/security.js';
 
 type VercelResponse = ServerResponse & {
   status: (code: number) => VercelResponse;

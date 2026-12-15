@@ -5,7 +5,7 @@ import {
   isValidBusinessTime,
   isStrictEmail,
   isStrictPersonName,
-} from './holidays';
+} from './holidays.js';
 
 /**
  * Strip CR, LF, and ASCII control characters to prevent SMTP header injection.

@@ -7,7 +7,7 @@ import {
   isAllowedOrigin,
   createMailTransporter,
   forwardToGoogleScript,
-} from '../lib/security';
+} from '../lib/security.js';
 
 type VercelRequest = IncomingMessage & {
   body?: unknown;
