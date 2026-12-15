@@ -6,8 +6,6 @@ import {
   Phone,
   Mail,
   MapPin,
-  GraduationCap,
-  BookOpen,
   Calendar,
   Upload,
   CheckCircle2,
@@ -15,7 +13,13 @@ import {
   AlertCircle,
   Send,
 } from 'lucide-react';
-import { isStrictEmail, isStrictPersonName } from '../../lib/holidays';
+import {
+  isStrictEmail,
+  isStrictPersonName,
+  formatDateInputDDMMYYYY,
+  formatISOToDDMMYYYY,
+  parseDateToISO,
+} from '../../lib/holidays';
 
 interface ArticleshipModalProps {
   isOpen: boolean;
@@ -33,17 +37,6 @@ const AREA_OPTIONS = [
   'Appellate work - IT and GST',
 ] as const;
 
-const ACADEMIC_STATUS_OPTIONS = [
-  'CA Intermediate (Both Groups Cleared)',
-  'CA Intermediate (Group 1 Cleared)',
-  'CA Intermediate (Group 2 Cleared)',
-  'CA Intermediate (Appearing)',
-  'CA Finalist',
-  'B.Com / M.Com Student',
-  'Graduate (Commerce / Finance)',
-  'Other',
-] as const;
-
 const ALLOWED_TYPES = [
   'application/pdf',
   'application/msword',
@@ -51,7 +44,7 @@ const ALLOWED_TYPES = [
 ];
 const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
 
-function getTomorrowDateString(): string {
+function getTomorrowISOString(): string {
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const year = tomorrow.getFullYear();
@@ -61,14 +54,12 @@ function getTomorrowDateString(): string {
 }
 
 export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalProps) {
-  const minJoiningDate = useMemo(() => getTomorrowDateString(), []);
+  const minJoiningDateISO = useMemo(() => getTomorrowISOString(), []);
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [email, setEmail] = useState('');
-  const [collegeName, setCollegeName] = useState('');
-  const [academicStatus, setAcademicStatus] = useState('');
   const [areasOfInterest, setAreasOfInterest] = useState<string[]>([]);
   const [otherInterest, setOtherInterest] = useState('');
   const [careerVision15to20, setCareerVision15to20] = useState('');
@@ -165,6 +156,33 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
     reader.readAsDataURL(file);
   };
 
+  const validateJoiningDate = (dmyStr: string): string | null => {
+    if (!dmyStr) return 'Preferred joining date is required (DD/MM/YYYY).';
+    const iso = parseDateToISO(dmyStr);
+    if (!iso) return 'Please enter a valid date in DD/MM/YYYY format.';
+    if (iso < minJoiningDateISO) return 'Preferred joining date must be a future date.';
+    return null;
+  };
+
+  const handleJoiningDateChange = (raw: string) => {
+    const formatted = formatDateInputDDMMYYYY(raw);
+    setPreferredJoiningDate(formatted);
+    if (formatted.length < 10) {
+      if (errors.preferredJoiningDate) setErrors((p) => ({ ...p, preferredJoiningDate: '' }));
+      return;
+    }
+    const err = validateJoiningDate(formatted);
+    setErrors((p) => ({ ...p, preferredJoiningDate: err || '' }));
+  };
+
+  const handleNativeJoiningDatePick = (isoValue: string) => {
+    if (!isoValue) return;
+    const dmy = formatISOToDDMMYYYY(isoValue);
+    setPreferredJoiningDate(dmy);
+    const err = validateJoiningDate(dmy);
+    setErrors((p) => ({ ...p, preferredJoiningDate: err || '' }));
+  };
+
   const validate = (): boolean => {
     const nextErrors: Record<string, string> = {};
 
@@ -180,28 +198,15 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
     if (!isStrictEmail(email)) {
       nextErrors.email = 'Please enter a valid email address (e.g., name@gmail.com — no phone numbers).';
     }
-    if (collegeName.trim().length < 2 || !/[A-Za-z]/.test(collegeName)) {
-      nextErrors.collegeName = 'Please enter a valid College / University name.';
-    }
-    if (!academicStatus) {
-      nextErrors.academicStatus = 'Please select your current academic status.';
-    }
     if (areasOfInterest.length === 0) {
       nextErrors.areasOfInterest = 'Please select at least one Area of Interest.';
     }
     if (areasOfInterest.includes('Other') && otherInterest.trim().length < 2) {
       nextErrors.otherInterest = 'Please specify your "Other" area of interest.';
     }
-    if (careerVision15to20.trim().length < 10) {
-      nextErrors.careerVision15to20 = 'Please provide at least 10 characters.';
-    }
-    if (careerVision5to15.trim().length < 10) {
-      nextErrors.careerVision5to15 = 'Please provide at least 10 characters.';
-    }
-    if (!preferredJoiningDate) {
-      nextErrors.preferredJoiningDate = 'Preferred joining date is required.';
-    } else if (preferredJoiningDate < minJoiningDate) {
-      nextErrors.preferredJoiningDate = 'Preferred joining date must be a future date.';
+    const joiningErr = validateJoiningDate(preferredJoiningDate);
+    if (joiningErr) {
+      nextErrors.preferredJoiningDate = joiningErr;
     }
     if (!resumeFile) {
       nextErrors.resume = 'Uploading your Resume / CV is compulsory.';
@@ -226,8 +231,6 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
           phone: phone.trim(),
           address: address.trim(),
           email: email.trim(),
-          collegeName: collegeName.trim(),
-          academicStatus,
           areasOfInterest,
           otherInterest: otherInterest.trim(),
           careerVision5to15: careerVision5to15.trim(),
@@ -269,8 +272,6 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
     setPhone('');
     setAddress('');
     setEmail('');
-    setCollegeName('');
-    setAcademicStatus('');
     setAreasOfInterest([]);
     setOtherInterest('');
     setCareerVision15to20('');
@@ -294,14 +295,14 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
     `Phone: ${phone}`,
     `Email: ${email}`,
     `Address: ${address}`,
-    `College / University: ${collegeName}`,
-    `Current Academic Status: ${academicStatus}`,
     `Areas of Interest: ${formattedAreas}`,
     `Preferred Joining Date: ${preferredJoiningDate}`,
-    `Career Vision (5-15 Years): ${careerVision5to15}`,
-    `Vision (15-20 Years): ${careerVision15to20}`,
+    careerVision5to15 ? `Career Vision (5-15 Years): ${careerVision5to15}` : null,
+    careerVision15to20 ? `Vision (15-20 Years): ${careerVision15to20}` : null,
     `Resume File: ${resumeFile?.name || 'Attached'}`,
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   const mailtoHref = `mailto:admin@carupeshmehta.com?subject=${encodeURIComponent(`Articleship Application - ${fullName}`)}&body=${encodeURIComponent(summaryText)}`;
   const whatsappHref = `https://wa.me/917567898090?text=${encodeURIComponent(summaryText)}`;
@@ -357,7 +358,7 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
                 Articleship Application Form
               </h3>
               <p className="text-xs text-[#17332A]/75 dark:text-[#F3F1EA]/75 mt-1">
-                All fields marked with <span className="text-red-600 dark:text-[#85D334] font-bold">*</span> are compulsory.
+                Fields marked with <span className="text-red-600 dark:text-[#85D334] font-bold">*</span> are compulsory.
               </p>
             </div>
 
@@ -374,8 +375,6 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
                     <p><span className="text-[#85D334] uppercase">Name:</span> {fullName}</p>
                     <p><span className="text-[#85D334] uppercase">Phone:</span> {phone}</p>
                     <p><span className="text-[#85D334] uppercase">Email:</span> {email}</p>
-                    <p><span className="text-[#85D334] uppercase">College:</span> {collegeName}</p>
-                    <p><span className="text-[#85D334] uppercase">Academic Status:</span> {academicStatus}</p>
                     <p><span className="text-[#85D334] uppercase">Areas of Interest:</span> {formattedAreas}</p>
                     <p><span className="text-[#85D334] uppercase">Preferred Joining Date:</span> {preferredJoiningDate}</p>
                     <p><span className="text-[#85D334] uppercase">Resume / CV:</span> {resumeFile?.name}</p>
@@ -431,7 +430,7 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
                   </div>
                 )}
 
-                {/* Basic Info: Full Name & Phone Number */}
+                {/* Full Name & Phone Number */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="art-fullname" className="block text-[10px] tracking-[0.18em] font-bold uppercase text-[#17332A]/85 dark:text-[#85D334] mb-1.5">
@@ -527,59 +526,7 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
                   {errors.address && <p className="text-xs text-red-600 dark:text-[#85D334] mt-1">{errors.address}</p>}
                 </div>
 
-                {/* 1. College / University Name & 2. Current Academic Status */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="art-college" className="block text-[10px] tracking-[0.18em] font-bold uppercase text-[#17332A]/85 dark:text-[#85D334] mb-1.5">
-                      College / University Name <span className="text-red-600 dark:text-[#85D334]">*</span>
-                    </label>
-                    <div className="relative">
-                      <GraduationCap size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#17332A]/50 dark:text-[#85D334]" />
-                      <input
-                        id="art-college"
-                        type="text"
-                        required
-                        value={collegeName}
-                        onChange={(e) => {
-                          setCollegeName(e.target.value);
-                          if (errors.collegeName) setErrors((p) => ({ ...p, collegeName: '' }));
-                        }}
-                        placeholder="e.g. Gujarat University"
-                        className={`${inputBase} pl-10 pr-4 py-3 ${errors.collegeName ? 'border-red-500' : 'border-[#17332A]/20 dark:border-[#F3F1EA]/20'}`}
-                      />
-                    </div>
-                    {errors.collegeName && <p className="text-xs text-red-600 dark:text-[#85D334] mt-1">{errors.collegeName}</p>}
-                  </div>
-
-                  <div>
-                    <label htmlFor="art-status" className="block text-[10px] tracking-[0.18em] font-bold uppercase text-[#17332A]/85 dark:text-[#85D334] mb-1.5">
-                      Current Academic Status <span className="text-red-600 dark:text-[#85D334]">*</span>
-                    </label>
-                    <div className="relative">
-                      <BookOpen size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#17332A]/50 dark:text-[#85D334] pointer-events-none" />
-                      <select
-                        id="art-status"
-                        required
-                        value={academicStatus}
-                        onChange={(e) => {
-                          setAcademicStatus(e.target.value);
-                          if (errors.academicStatus) setErrors((p) => ({ ...p, academicStatus: '' }));
-                        }}
-                        className={`${inputBase} pl-10 pr-4 py-3 ${errors.academicStatus ? 'border-red-500' : 'border-[#17332A]/20 dark:border-[#F3F1EA]/20'}`}
-                      >
-                        <option value="">Select academic status...</option>
-                        {ACADEMIC_STATUS_OPTIONS.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {opt}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    {errors.academicStatus && <p className="text-xs text-red-600 dark:text-[#85D334] mt-1">{errors.academicStatus}</p>}
-                  </div>
-                </div>
-
-                {/* 3. Areas of Interests (Checkboxes matching uploaded spec) */}
+                {/* Areas of Interests */}
                 <div className="p-4 rounded-lg bg-[#E9E6DC]/55 dark:bg-[#0F231D] border border-[#17332A]/15 dark:border-[#F3F1EA]/15">
                   <span className="block text-[10px] tracking-[0.18em] font-bold uppercase text-[#17332A]/90 dark:text-[#85D334] mb-3">
                     Areas of Interests <span className="text-red-600 dark:text-[#85D334]">*</span>
@@ -654,70 +601,73 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
                   )}
                 </div>
 
-                {/* 4. Where do you see yourself after 15-20 years? */}
+                {/* Where do you see yourself after 15-20 years? (Optional) */}
                 <div>
                   <label htmlFor="art-vision-15-20" className="block text-[10px] tracking-[0.18em] font-bold uppercase text-[#17332A]/85 dark:text-[#85D334] mb-1.5">
-                    Where do you see yourself after 15-20 years? <span className="text-red-600 dark:text-[#85D334]">*</span>
+                    Where do you see yourself after 15-20 years? <span className="opacity-60 font-normal">(Optional)</span>
                   </label>
                   <textarea
                     id="art-vision-15-20"
                     rows={3}
-                    required
                     value={careerVision15to20}
-                    onChange={(e) => {
-                      setCareerVision15to20(e.target.value);
-                      if (errors.careerVision15to20) setErrors((p) => ({ ...p, careerVision15to20: '' }));
-                    }}
+                    onChange={(e) => setCareerVision15to20(e.target.value)}
                     placeholder="Share your long-term vision (15-20 years)..."
-                    className={`${inputBase} px-4 py-3 resize-none ${errors.careerVision15to20 ? 'border-red-500' : 'border-[#17332A]/20 dark:border-[#F3F1EA]/20'}`}
+                    className={`${inputBase} px-4 py-3 resize-none border-[#17332A]/20 dark:border-[#F3F1EA]/20`}
                   />
-                  {errors.careerVision15to20 && <p className="text-xs text-red-600 dark:text-[#85D334] mt-1">{errors.careerVision15to20}</p>}
                 </div>
 
-                {/* 5. Where do you see yourself in the professional career after 5-15 years? */}
+                {/* Where do you see yourself in the professional career after 5-15 years? (Optional) */}
                 <div>
                   <label htmlFor="art-vision-5-15" className="block text-[10px] tracking-[0.18em] font-bold uppercase text-[#17332A]/85 dark:text-[#85D334] mb-1.5">
-                    Where do you see yourself in the professional career after 5-15 years? <span className="text-red-600 dark:text-[#85D334]">*</span>
+                    Where do you see yourself in the professional career after 5-15 years? <span className="opacity-60 font-normal">(Optional)</span>
                   </label>
                   <textarea
                     id="art-vision-5-15"
                     rows={3}
-                    required
                     value={careerVision5to15}
-                    onChange={(e) => {
-                      setCareerVision5to15(e.target.value);
-                      if (errors.careerVision5to15) setErrors((p) => ({ ...p, careerVision5to15: '' }));
-                    }}
+                    onChange={(e) => setCareerVision5to15(e.target.value)}
                     placeholder="Share your mid-term professional career goals (5-15 years)..."
-                    className={`${inputBase} px-4 py-3 resize-none ${errors.careerVision5to15 ? 'border-red-500' : 'border-[#17332A]/20 dark:border-[#F3F1EA]/20'}`}
+                    className={`${inputBase} px-4 py-3 resize-none border-[#17332A]/20 dark:border-[#F3F1EA]/20`}
                   />
-                  {errors.careerVision5to15 && <p className="text-xs text-red-600 dark:text-[#85D334] mt-1">{errors.careerVision5to15}</p>}
                 </div>
 
-                {/* 6. Preferred Joining Date (Future dates only) */}
+                {/* Preferred Joining Date (DD/MM/YYYY, Future dates only) */}
                 <div>
                   <label htmlFor="art-joining-date" className="block text-[10px] tracking-[0.18em] font-bold uppercase text-[#17332A]/85 dark:text-[#85D334] mb-1.5">
-                    Preferred Joining Date (Future Date Only) <span className="text-red-600 dark:text-[#85D334]">*</span>
+                    Preferred Joining Date (DD/MM/YYYY — Future Date Only) <span className="text-red-600 dark:text-[#85D334]">*</span>
                   </label>
                   <div className="relative">
                     <Calendar size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#17332A]/50 dark:text-[#85D334] pointer-events-none" />
                     <input
                       id="art-joining-date"
-                      type="date"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={10}
                       required
-                      min={minJoiningDate}
+                      placeholder="DD/MM/YYYY"
                       value={preferredJoiningDate}
-                      onChange={(e) => {
-                        setPreferredJoiningDate(e.target.value);
-                        if (errors.preferredJoiningDate) setErrors((p) => ({ ...p, preferredJoiningDate: '' }));
-                      }}
-                      className={`${inputBase} pl-10 pr-4 py-3 ${errors.preferredJoiningDate ? 'border-red-500' : 'border-[#17332A]/20 dark:border-[#F3F1EA]/20'}`}
+                      onChange={(e) => handleJoiningDateChange(e.target.value)}
+                      className={`${inputBase} pl-10 pr-10 py-3 ${errors.preferredJoiningDate ? 'border-red-500' : 'border-[#17332A]/20 dark:border-[#F3F1EA]/20'}`}
                     />
+                    <label
+                      title="Open calendar"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#17332A]/65 dark:text-[#85D334] hover:text-[#17332A] cursor-pointer"
+                    >
+                      <Calendar size={15} />
+                      <input
+                        type="date"
+                        min={minJoiningDateISO}
+                        value={parseDateToISO(preferredJoiningDate) || ''}
+                        onChange={(e) => handleNativeJoiningDatePick(e.target.value)}
+                        className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+                        aria-label="Pick preferred joining date from calendar"
+                      />
+                    </label>
                   </div>
                   {errors.preferredJoiningDate && <p className="text-xs text-red-600 dark:text-[#85D334] mt-1">{errors.preferredJoiningDate}</p>}
                 </div>
 
-                {/* 7. Upload Resume / CV (Last Question) */}
+                {/* Upload Resume / CV (Last Question) */}
                 <div>
                   <label htmlFor="art-resume" className="block text-[10px] tracking-[0.18em] font-bold uppercase text-[#17332A]/85 dark:text-[#85D334] mb-1.5">
                     Upload Resume / CV (PDF, DOC, DOCX — Max 2 MB) <span className="text-red-600 dark:text-[#85D334]">*</span>

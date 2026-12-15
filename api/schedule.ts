@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import {
   scheduleSchema,
   sanitizeHeader,
+  normalizeToDDMMYYYY,
   SECURITY_HEADERS,
   createRateLimiter,
   isAllowedOrigin,
@@ -88,7 +89,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const safeName = sanitizeHeader(name);
     const safeEmail = sanitizeHeader(email);
     const safePhone = sanitizeHeader(phone || 'Not provided');
-    const safeDate = sanitizeHeader(date);
+    const safeDate = sanitizeHeader(normalizeToDDMMYYYY(date));
     const safeTime = sanitizeHeader(time);
     const safeService = sanitizeHeader(serviceType);
 

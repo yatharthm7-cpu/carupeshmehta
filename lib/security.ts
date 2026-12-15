@@ -5,6 +5,8 @@ import {
   isValidBusinessTime,
   isStrictEmail,
   isStrictPersonName,
+  parseDateToISO,
+  formatISOToDDMMYYYY,
 } from './holidays.js';
 
 /**
@@ -48,7 +50,6 @@ export const scheduleSchema = z.object({
   date: z
     .string()
     .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (YYYY-MM-DD)')
     .superRefine((val, ctx) => {
       const err = validateAppointmentDate(val);
       if (err) {
@@ -73,10 +74,16 @@ export const ALLOWED_RESUME_MIMES = [
 export const MAX_RESUME_BYTES = 2 * 1024 * 1024; // 2 MB
 
 export function isFutureDateString(dateStr: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const iso = parseDateToISO(dateStr);
+  if (!iso) return false;
   const now = new Date();
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  return dateStr > todayStr;
+  return iso > todayStr;
+}
+
+export function normalizeToDDMMYYYY(dateStr: string): string {
+  const iso = parseDateToISO(dateStr);
+  return iso ? formatISOToDDMMYYYY(iso) : dateStr;
 }
 
 export function sanitizeFilename(name: string): string {
@@ -98,13 +105,6 @@ export const articleshipSchema = z
       .trim()
       .max(160, 'Email is too long')
       .refine(isStrictEmail, 'Please enter a valid email address (e.g. name@gmail.com)'),
-    collegeName: z
-      .string()
-      .trim()
-      .min(2, 'College / University name is required')
-      .max(160, 'College name is too long')
-      .refine((v) => /[A-Za-z]/.test(v), 'College / University name must contain letters'),
-    academicStatus: z.string().trim().min(2, 'Current academic status is required').max(120, 'Academic status is too long'),
     areasOfInterest: z
       .array(z.string().trim().min(1).max(80))
       .min(1, 'Please select at least one Area of Interest')
@@ -113,17 +113,19 @@ export const articleshipSchema = z
     careerVision5to15: z
       .string()
       .trim()
-      .min(10, 'Please write at least 10 characters for your 5-15 year career vision')
-      .max(2000, 'Response is too long'),
+      .max(2000, 'Response is too long')
+      .optional()
+      .or(z.literal('')),
     careerVision15to20: z
       .string()
       .trim()
-      .min(10, 'Please write at least 10 characters for your 15-20 year vision')
-      .max(2000, 'Response is too long'),
+      .max(2000, 'Response is too long')
+      .optional()
+      .or(z.literal('')),
     preferredJoiningDate: z
       .string()
       .trim()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Please select a valid joining date')
+      .refine((val) => parseDateToISO(val) !== null, 'Please enter a valid joining date in DD/MM/YYYY format')
       .refine((val) => isFutureDateString(val), 'Preferred joining date must be a future date'),
     resumeFileName: z
       .string()

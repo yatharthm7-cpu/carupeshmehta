@@ -8,6 +8,9 @@ import {
   validateAppointmentDate,
   isStrictEmail,
   isStrictPersonName,
+  formatDateInputDDMMYYYY,
+  formatISOToDDMMYYYY,
+  parseDateToISO,
 } from '../../lib/holidays';
 
 interface ConsultationModalProps {
@@ -84,13 +87,26 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
     clearFieldError(field);
   };
 
-  const handleDateChange = (value: string) => {
-    setForm((prev) => ({ ...prev, date: value }));
-    if (!value) {
+  const handleDateChange = (rawValue: string) => {
+    const formatted = formatDateInputDDMMYYYY(rawValue);
+    setForm((prev) => ({ ...prev, date: formatted }));
+    if (formatted.length < 10) {
       clearFieldError('date');
       return;
     }
-    const dateError = validateAppointmentDate(value);
+    const dateError = validateAppointmentDate(formatted);
+    if (dateError) {
+      setFieldErrors((prev) => ({ ...prev, date: dateError }));
+    } else {
+      clearFieldError('date');
+    }
+  };
+
+  const handleNativeDatePick = (isoValue: string) => {
+    if (!isoValue) return;
+    const dmy = formatISOToDDMMYYYY(isoValue);
+    setForm((prev) => ({ ...prev, date: dmy }));
+    const dateError = validateAppointmentDate(dmy);
     if (dateError) {
       setFieldErrors((prev) => ({ ...prev, date: dateError }));
     } else {
@@ -424,19 +440,35 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="consult-date" className="block text-[10px] tracking-[0.2em] font-bold uppercase text-[#17332A]/80 dark:text-[#85D334] mb-1.5">
-                      {language === 'en' ? 'Preferred Date' : 'पसंदीदा तारीख'} *
+                      {language === 'en' ? 'Preferred Date (DD/MM/YYYY)' : 'पसंदीदा तारीख (DD/MM/YYYY)'} *
                     </label>
                     <div className="relative">
                       <Calendar size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#17332A]/50 dark:text-[#85D334] pointer-events-none" />
                       <input
                         id="consult-date"
-                        type="date"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={10}
                         required
-                        min={todayStr}
+                        placeholder="DD/MM/YYYY"
                         value={form.date}
                         onChange={(e) => handleDateChange(e.target.value)}
-                        className={`w-full pl-10 pr-4 py-3 bg-[#E9E6DC]/70 dark:bg-[#0F231D] border ${fieldErrors.date ? 'border-red-500' : 'border-[#17332A]/20 dark:border-[#F3F1EA]/20'} focus:border-[#85D334] rounded-sm text-sm text-[#17332A] dark:text-[#F3F1EA] focus:outline-none transition-colors`}
+                        className={`w-full pl-10 pr-10 py-3 bg-[#E9E6DC]/70 dark:bg-[#0F231D] border ${fieldErrors.date ? 'border-red-500' : 'border-[#17332A]/20 dark:border-[#F3F1EA]/20'} focus:border-[#85D334] rounded-sm text-sm text-[#17332A] dark:text-[#F3F1EA] placeholder:text-[#17332A]/45 dark:placeholder:text-[#F3F1EA]/45 focus:outline-none transition-colors`}
                       />
+                      <label
+                        title="Open calendar"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#17332A]/65 dark:text-[#85D334] hover:text-[#17332A] cursor-pointer"
+                      >
+                        <Calendar size={15} />
+                        <input
+                          type="date"
+                          min={todayStr}
+                          value={parseDateToISO(form.date) || ''}
+                          onChange={(e) => handleNativeDatePick(e.target.value)}
+                          className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
+                          aria-label="Pick preferred date from calendar"
+                        />
+                      </label>
                     </div>
                     {fieldErrors.date && <p className="text-xs text-red-600 dark:text-[#85D334] mt-1">{fieldErrors.date}</p>}
                   </div>

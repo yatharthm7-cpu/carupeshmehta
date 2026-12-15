@@ -66,6 +66,63 @@ export const CONSULTATION_TIME_SLOTS = [
   { value: '18:00', label: '6:00 PM' },
 ] as const;
 
+export function formatISOToDDMMYYYY(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!match) return isoDate;
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+/**
+ * Parse either DD/MM/YYYY or YYYY-MM-DD into a validated YYYY-MM-DD ISO string.
+ * Returns null if the format or calendar date (e.g. 31/02/2026) is invalid.
+ */
+export function parseDateToISO(input: string): string | null {
+  const trimmed = input.trim();
+  let year: number;
+  let month: number;
+  let day: number;
+
+  const dmy = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(trimmed);
+  const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+
+  if (dmy) {
+    day = Number(dmy[1]);
+    month = Number(dmy[2]);
+    year = Number(dmy[3]);
+  } else if (ymd) {
+    year = Number(ymd[1]);
+    month = Number(ymd[2]);
+    day = Number(ymd[3]);
+  } else {
+    return null;
+  }
+
+  if (month < 1 || month > 12 || day < 1 || day > 31 || year < 1900 || year > 2100) {
+    return null;
+  }
+
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (
+    dt.getUTCFullYear() !== year ||
+    dt.getUTCMonth() !== month - 1 ||
+    dt.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/**
+ * Auto-format typed digits into DD/MM/YYYY as the user types.
+ */
+export function formatDateInputDDMMYYYY(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
 export function getTodayDateString(): string {
   const now = new Date();
   const year = now.getFullYear();
@@ -75,29 +132,33 @@ export function getTodayDateString(): string {
 }
 
 export function isSundayDate(dateStr: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
-  const [y, m, d] = dateStr.split('-').map(Number);
+  const iso = parseDateToISO(dateStr);
+  if (!iso) return false;
+  const [y, m, d] = iso.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
   return dt.getUTCDay() === 0;
 }
 
 export function getPublicHolidayName(dateStr: string): string | null {
-  return PUBLIC_HOLIDAYS[dateStr] || null;
+  const iso = parseDateToISO(dateStr);
+  if (!iso) return null;
+  return PUBLIC_HOLIDAYS[iso] || null;
 }
 
 export function validateAppointmentDate(dateStr: string): string | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-    return 'Please select a valid date.';
+  const iso = parseDateToISO(dateStr);
+  if (!iso) {
+    return 'Please enter a valid date in DD/MM/YYYY format.';
   }
-  if (dateStr < getTodayDateString()) {
+  if (iso < getTodayDateString()) {
     return 'Please select today or a future date.';
   }
-  if (isSundayDate(dateStr)) {
+  if (isSundayDate(iso)) {
     return 'Office is closed on Sundays. Please choose Monday to Saturday.';
   }
-  const holiday = getPublicHolidayName(dateStr);
+  const holiday = getPublicHolidayName(iso);
   if (holiday) {
-    return `Office is closed on ${holiday} (Public Holiday). Please choose another working day.`;
+    return `Office is closed on ${formatISOToDDMMYYYY(iso)} (${holiday} - Public Holiday). Please choose another working day.`;
   }
   return null;
 }

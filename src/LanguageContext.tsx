@@ -95,7 +95,7 @@ const translations: Record<Language, Record<string, string>> = {
     // About
     aboutHeading: 'Our Profile',
     aboutTitle: 'A Legacy of Trust & Financial Excellence',
-    aboutText1: 'Based in Ahmedabad, Gujarat, CA Rupesh Mehta brings over 28 years of specialized experience in taxation, corporate advisory, and strategic financial advisory.',
+    aboutText1: 'Based in Ahmedabad, Gujarat, CA Rupesh Mehta brings over 28 years of specialized experience in taxation, corporate advisory, and strategic business advisory.',
     aboutText2: 'As the founder of Rupesh Mehta & Associates, practicing since 1999, his firm goes beyond conventional accounting to serve as a robust statutory and strategic partner. They provide expert guidance in direct and indirect taxation, audit, and complex assessment representation before key tax authorities.',
     clientsServedCount: '3200+',
     clientsServedLabel: 'Clients Served Till Date',
@@ -120,8 +120,8 @@ const translations: Record<Language, Record<string, string>> = {
     auditingDesc: 'Rigorous internal audits, specialized information system audits, and corporate risk management.',
     businessSetupTitle: 'Business Set-up',
     businessSetupDesc: 'Initial business structuring, formation of organizations, and project financing solutions.',
-    strategicTitle: 'Strategic Consulting',
-    strategicDesc: 'Holistic financial leadership, capital structuring, and wealth preservation advisory for private clients.',
+    strategicTitle: 'Strategic Business Advisory',
+    strategicDesc: 'Business development planning, capital structuring, and strategic business advisory tailored for growing enterprises.',
 
     // Contact
     getInTouch: 'Get in touch',
@@ -162,7 +162,7 @@ const translations: Record<Language, Record<string, string>> = {
     // About
     aboutHeading: 'हमारा प्रोफाइल',
     aboutTitle: 'विश्वास और वित्तीय उत्कृष्टता की एक विरासत',
-    aboutText1: 'अहमदाबाद, गुजरात में स्थित, सीए रुपेश मेहता कराधान, कॉर्पोरेट सलाहकार और रणनीतिक वित्तीय सलाहकार में 28 से अधिक वर्षों का विशिष्ट अनुभव रखते हैं।',
+    aboutText1: 'अहमदाबाद, गुजरात में स्थित, सीए रुपेश मेहता कराधान, कॉर्पोरेट सलाहकार और रणनीतिक व्यावसायिक सलाहकार में 28 से अधिक वर्षों का विशिष्ट अनुभव रखते हैं।',
     aboutText2: '1999 से प्रैक्टिस कर रहे रुपेश मेहता एंड एसोसिएट्स के संस्थापक के रूप में, उनकी फर्म पारंपरिक लेखांकन से आगे बढ़कर एक मजबूत वैधानिक और रणनीतिक भागीदार के रूप में कार्य करती है। वे प्रत्यक्ष और अप्रत्यक्ष कराधान, ऑडिट और कर अधिकारियों के समक्ष प्रतिनिधित्व में विशेषज्ञ मार्गदर्शन प्रदान करते हैं।',
     clientsServedCount: '3200+',
     clientsServedLabel: 'अब तक सेवा प्राप्त ग्राहक',
@@ -187,8 +187,8 @@ const translations: Record<Language, Record<string, string>> = {
     auditingDesc: 'सख्त आंतरिक ऑडिट, विशेष सूचना प्रणाली ऑडिट और ऑडिट जोखिम प्रबंधन।',
     businessSetupTitle: 'व्यापार स्थापना',
     businessSetupDesc: 'प्रारंभिक व्यावसायिक संरचना, संगठनों का गठन और परियोजना वित्तपोषण समाधान।',
-    strategicTitle: 'रणनीतिक वित्तीय परामर्श',
-    strategicDesc: 'निजी ग्राहकों के लिए समग्र वित्तीय नेतृत्व, पूंजी संरचना और धन संरक्षण सलाहकार सेवा।',
+    strategicTitle: 'रणनीतिक व्यावसायिक सलाहकार',
+    strategicDesc: 'बढ़ते उद्यमों के लिए व्यवसाय विकास योजना, पूंजी संरचना और रणनीतिक व्यावसायिक सलाहकार सेवाएं।',
 
     // Contact
     getInTouch: 'संपर्क करें',

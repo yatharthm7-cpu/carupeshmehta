@@ -32,7 +32,7 @@ function doPost(e) {
     }
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const timestamp = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd HH:mm:ss') + ' IST';
+    const timestamp = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'dd/MM/yyyy HH:mm:ss') + ' IST';
 
     if (payload.type === 'articleship') {
       return handleArticleship(ss, payload, timestamp);
@@ -57,12 +57,10 @@ function handleArticleship(ss, data, timestamp) {
     'Phone Number',
     'Email',
     'Address',
-    'College / University',
-    'Current Academic Status',
     'Areas of Interest',
     'Career Vision (5-15 Years)',
     'Vision (15-20 Years)',
-    'Preferred Joining Date',
+    'Preferred Joining Date (DD/MM/YYYY)',
     'Resume / CV Link',
   ]);
 
@@ -83,11 +81,9 @@ function handleArticleship(ss, data, timestamp) {
     data.phone || '',
     data.email || '',
     data.address || '',
-    data.collegeName || '',
-    data.academicStatus || '',
     data.areasOfInterest || '',
-    data.careerVision5to15 || '',
-    data.careerVision15to20 || '',
+    data.careerVision5to15 || 'Not provided',
+    data.careerVision15to20 || 'Not provided',
     data.preferredJoiningDate || '',
     resumeUrl,
   ]);
@@ -104,16 +100,14 @@ function handleArticleship(ss, data, timestamp) {
       'Phone: ' + (data.phone || ''),
       'Email: ' + (data.email || ''),
       'Address: ' + (data.address || ''),
-      'College / University: ' + (data.collegeName || ''),
-      'Academic Status: ' + (data.academicStatus || ''),
       'Areas of Interest: ' + (data.areasOfInterest || ''),
       'Preferred Joining Date: ' + (data.preferredJoiningDate || ''),
       '',
       'Where do you see yourself in the professional career after 5-15 years?',
-      data.careerVision5to15 || '',
+      data.careerVision5to15 || 'Not provided',
       '',
       'Where do you see yourself after 15-20 years?',
-      data.careerVision15to20 || '',
+      data.careerVision15to20 || 'Not provided',
       '',
       'Resume / CV (Google Drive): ' + resumeUrl,
     ].join('\n'),

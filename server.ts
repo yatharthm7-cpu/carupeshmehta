@@ -9,6 +9,7 @@ import {
   sanitizeHeader,
   sanitizeText,
   sanitizeFilename,
+  normalizeToDDMMYYYY,
   SECURITY_HEADERS,
   PRODUCTION_CSP,
   createRateLimiter,
@@ -140,7 +141,7 @@ async function startServer() {
       const safeName = sanitizeHeader(name);
       const safeEmail = sanitizeHeader(email);
       const safePhone = sanitizeHeader(phone || 'Not provided');
-      const safeDate = sanitizeHeader(date);
+      const safeDate = sanitizeHeader(normalizeToDDMMYYYY(date));
       const safeTime = sanitizeHeader(time);
       const safeService = sanitizeHeader(serviceType);
 
@@ -201,13 +202,11 @@ async function startServer() {
       const safeName = sanitizeHeader(data.fullName);
       const safeEmail = sanitizeHeader(data.email);
       const safePhone = sanitizeHeader(data.phone);
-      const safeCollege = sanitizeHeader(data.collegeName);
-      const safeStatus = sanitizeHeader(data.academicStatus);
-      const safeJoining = sanitizeHeader(data.preferredJoiningDate);
+      const safeJoining = sanitizeHeader(normalizeToDDMMYYYY(data.preferredJoiningDate));
       const safeFilename = sanitizeFilename(data.resumeFileName);
       const safeAddress = sanitizeText(data.address);
-      const safeVision5to15 = sanitizeText(data.careerVision5to15);
-      const safeVision15to20 = sanitizeText(data.careerVision15to20);
+      const safeVision5to15 = sanitizeText(data.careerVision5to15 || '');
+      const safeVision15to20 = sanitizeText(data.careerVision15to20 || '');
       const areas = data.areasOfInterest
         .map((area) => (area === 'Other' && data.otherInterest ? `Other: ${sanitizeHeader(data.otherInterest)}` : sanitizeHeader(area)))
         .join(', ');
@@ -217,8 +216,6 @@ async function startServer() {
         phone: safePhone,
         email: safeEmail,
         address: safeAddress,
-        collegeName: safeCollege,
-        academicStatus: safeStatus,
         areasOfInterest: areas,
         careerVision5to15: safeVision5to15,
         careerVision15to20: safeVision15to20,
@@ -243,16 +240,14 @@ async function startServer() {
             `Phone Number: ${safePhone}`,
             `Email: ${safeEmail}`,
             `Address: ${safeAddress}`,
-            `College / University: ${safeCollege}`,
-            `Current Academic Status: ${safeStatus}`,
             `Areas of Interest: ${areas}`,
             `Preferred Joining Date: ${safeJoining}`,
             '',
             `Where do you see yourself in the professional career after 5-15 years?`,
-            safeVision5to15,
+            safeVision5to15 || 'Not provided',
             '',
             `Where do you see yourself after 15-20 years?`,
-            safeVision15to20,
+            safeVision15to20 || 'Not provided',
           ].join('\n'),
           attachments: [
             {

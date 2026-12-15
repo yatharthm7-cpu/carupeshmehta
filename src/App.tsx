@@ -32,12 +32,12 @@ export default function App() {
         <main>
           <Hero onOpenConsultation={() => setIsConsultationOpen(true)} />
           <About />
-          <Services />
+          <Services onOpenConsultation={() => setIsConsultationOpen(true)} />
           <Articleship />
           <FAQ />
-          <Contact />
         </main>
         <Footer />
+        <Contact />
         <WhatsAppWidget />
         <ConsultationModal
           isOpen={isConsultationOpen}
