@@ -10,6 +10,10 @@ import {
   CheckCircle2,
   AlertCircle,
   ShieldCheck,
+  RefreshCw,
+  ExternalLink,
+  Search,
+  Inbox,
 } from 'lucide-react';
 import {
   useSiteContent,
@@ -17,7 +21,8 @@ import {
   type SiteContent,
 } from '../SiteContentContext';
 
-type AdminTab = 'hero' | 'about' | 'industries' | 'services' | 'articleship' | 'faq' | 'contact';
+type AdminTab = 'submissions' | 'hero' | 'about' | 'industries' | 'services' | 'articleship' | 'faq' | 'contact';
+type SubmissionRow = Record<string, string>;
 
 export default function AdminPanel() {
   const { content, updateContentState } = useSiteContent();
@@ -30,10 +35,47 @@ export default function AdminPanel() {
   const [loggingIn, setLoggingIn] = useState(false);
 
   const [draft, setDraft] = useState<SiteContent>(content);
-  const [activeTab, setActiveTab] = useState<AdminTab>('hero');
+  const [activeTab, setActiveTab] = useState<AdminTab>('submissions');
   const [newIndustry, setNewIndustry] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const [subView, setSubView] = useState<'consultations' | 'articleship'>('consultations');
+  const [consultations, setConsultations] = useState<SubmissionRow[]>([]);
+  const [articleshipApps, setArticleshipApps] = useState<SubmissionRow[]>([]);
+  const [loadingSubs, setLoadingSubs] = useState(false);
+  const [subsError, setSubsError] = useState('');
+  const [subSearch, setSubSearch] = useState('');
+
+  const fetchSubmissions = async () => {
+    setLoadingSubs(true);
+    setSubsError('');
+    try {
+      const res = await fetch('/api/submissions', { credentials: 'same-origin' });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        setAuthenticated(false);
+        setAuthError('Session expired. Please sign in again.');
+        return;
+      }
+      if (!res.ok) {
+        setSubsError(data.error || 'Unable to load submissions.');
+        return;
+      }
+      setConsultations(Array.isArray(data.consultations) ? data.consultations : []);
+      setArticleshipApps(Array.isArray(data.articleship) ? data.articleship : []);
+    } catch {
+      setSubsError('Network error while loading submissions.');
+    } finally {
+      setLoadingSubs(false);
+    }
+  };
+
+  useEffect(() => {
+    if (authenticated && activeTab === 'submissions') {
+      fetchSubmissions();
+    }
+  }, [authenticated, activeTab]);
 
   useEffect(() => {
     setDraft(content);
@@ -213,6 +255,7 @@ export default function AdminPanel() {
   }
 
   const tabs: { id: AdminTab; label: string }[] = [
+    { id: 'submissions', label: `Submissions (${consultations.length + articleshipApps.length})` },
     { id: 'hero', label: 'Brand & Hero' },
     { id: 'about', label: 'About & Knowledge' },
     { id: 'industries', label: `Industries (${draft.about.industries.length})` },
@@ -221,6 +264,17 @@ export default function AdminPanel() {
     { id: 'faq', label: 'FAQ' },
     { id: 'contact', label: 'Contact & Footer' },
   ];
+
+  const filterRows = (rows: SubmissionRow[]) => {
+    const q = subSearch.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter((row) =>
+      Object.values(row).some((val) => String(val).toLowerCase().includes(q))
+    );
+  };
+
+  const filteredConsultations = filterRows(consultations);
+  const filteredArticleship = filterRows(articleshipApps);
 
   return (
     <section className="pt-32 pb-24 min-h-screen bg-[#F3F1EA] dark:bg-[#17332A] text-[#17332A] dark:text-[#F3F1EA]">
@@ -293,6 +347,204 @@ export default function AdminPanel() {
 
         {/* Editor Body */}
         <div className="bg-[#E9E6DC]/65 dark:bg-[#0F231D] border border-[#17332A]/15 dark:border-[#F3F1EA]/15 rounded-xl p-6 sm:p-8 space-y-6">
+          {/* TAB: SUBMISSIONS INBOX */}
+          {activeTab === 'submissions' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSubView('consultations')}
+                    className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-sm border cursor-pointer transition-colors ${
+                      subView === 'consultations'
+                        ? 'bg-[#17332A] text-[#85D334] border-[#17332A] dark:bg-[#85D334] dark:text-[#17332A]'
+                        : 'bg-[#F3F1EA] dark:bg-[#17332A] border-[#17332A]/15 dark:border-[#F3F1EA]/15'
+                    }`}
+                  >
+                    Consultations ({consultations.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSubView('articleship')}
+                    className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-sm border cursor-pointer transition-colors ${
+                      subView === 'articleship'
+                        ? 'bg-[#17332A] text-[#85D334] border-[#17332A] dark:bg-[#85D334] dark:text-[#17332A]'
+                        : 'bg-[#F3F1EA] dark:bg-[#17332A] border-[#17332A]/15 dark:border-[#F3F1EA]/15'
+                    }`}
+                  >
+                    Articleship ({articleshipApps.length})
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1 sm:w-64">
+                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 opacity-50" />
+                    <input
+                      type="text"
+                      placeholder="Search name, phone, email..."
+                      value={subSearch}
+                      onChange={(e) => setSubSearch(e.target.value)}
+                      className={`${inputCls} pl-9 py-2`}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={fetchSubmissions}
+                    disabled={loadingSubs}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#17332A] text-[#85D334] text-[10px] tracking-widest font-bold uppercase rounded-sm cursor-pointer disabled:opacity-60 shrink-0"
+                  >
+                    <RefreshCw size={13} className={loadingSubs ? 'animate-spin' : ''} />
+                    Refresh
+                  </button>
+                </div>
+              </div>
+
+              {subsError && (
+                <div className="p-4 rounded-sm bg-[#17332A] text-[#85D334] border border-[#85D334]/40 text-xs font-mono flex items-start gap-2">
+                  <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                  <span>{subsError}</span>
+                </div>
+              )}
+
+              {loadingSubs ? (
+                <p className="py-12 text-center text-sm font-mono opacity-70">Loading submissions from Google Sheets...</p>
+              ) : subView === 'consultations' ? (
+                filteredConsultations.length === 0 ? (
+                  <div className="py-12 text-center opacity-65 space-y-2">
+                    <Inbox className="w-8 h-8 mx-auto" />
+                    <p className="text-sm font-mono">No consultation bookings found yet.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {filteredConsultations.map((row, idx) => {
+                      const name = row['Name'] || '—';
+                      const service = row['Service'] || '—';
+                      const email = row['Email'] || '';
+                      const phone = row['Phone'] || '';
+                      const date = row['Preferred Date'] || '';
+                      const time = row['Preferred Time'] || '';
+                      const ts = row['Timestamp (IST)'] || '';
+                      return (
+                        <div
+                          key={idx}
+                          className="p-5 rounded-lg bg-[#F3F1EA] dark:bg-[#17332A] border border-[#17332A]/15 dark:border-[#F3F1EA]/15 flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="text-base font-black uppercase tracking-tight">{name}</h3>
+                              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#17332A] text-[#85D334] dark:bg-[#85D334] dark:text-[#17332A]">
+                                {service}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono opacity-80">
+                              {date && <span>Date: <strong>{date}</strong></span>}
+                              {time && <span>Time: <strong>{time}</strong></span>}
+                              {phone && (
+                                <a href={`tel:${phone}`} className="underline hover:text-[#85D334]">
+                                  {phone}
+                                </a>
+                              )}
+                              {email && (
+                                <a href={`mailto:${email}`} className="underline hover:text-[#85D334]">
+                                  {email}
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                          {ts && <span className="text-[10px] font-mono opacity-60 shrink-0">{ts}</span>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )
+              ) : filteredArticleship.length === 0 ? (
+                <div className="py-12 text-center opacity-65 space-y-2">
+                  <Inbox className="w-8 h-8 mx-auto" />
+                  <p className="text-sm font-mono">No articleship applications found yet.</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {filteredArticleship.map((row, idx) => {
+                    const name = row['Full Name'] || '—';
+                    const phone = row['Phone Number'] || '';
+                    const email = row['Email'] || '';
+                    const address = row['Address'] || '';
+                    const areas = row['Areas of Interest'] || '';
+                    const joining = row['Preferred Joining Date (DD/MM/YYYY)'] || row['Preferred Joining Date'] || '';
+                    const vision5 = row['Career Vision (5-15 Years)'] || '';
+                    const vision15 = row['Vision (15-20 Years)'] || '';
+                    const resumeUrl = row['Resume / CV Link'] || '';
+                    const ts = row['Timestamp (IST)'] || '';
+                    return (
+                      <div
+                        key={idx}
+                        className="p-5 rounded-lg bg-[#F3F1EA] dark:bg-[#17332A] border border-[#17332A]/15 dark:border-[#F3F1EA]/15 space-y-3"
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                          <div>
+                            <h3 className="text-base font-black uppercase tracking-tight">{name}</h3>
+                            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono opacity-80 mt-1">
+                              {phone && (
+                                <a href={`tel:${phone}`} className="underline hover:text-[#85D334]">
+                                  {phone}
+                                </a>
+                              )}
+                              {email && (
+                                <a href={`mailto:${email}`} className="underline hover:text-[#85D334]">
+                                  {email}
+                                </a>
+                              )}
+                              {joining && <span>Joining: <strong>{joining}</strong></span>}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            {ts && <span className="text-[10px] font-mono opacity-60">{ts}</span>}
+                            {resumeUrl && resumeUrl.startsWith('http') && (
+                              <a
+                                href={resumeUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#85D334] hover:bg-[#74BE29] text-[#17332A] text-[10px] tracking-widest font-black uppercase rounded-sm"
+                              >
+                                Open CV <ExternalLink size={12} />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs opacity-85 pt-2 border-t border-[#17332A]/10 dark:border-[#F3F1EA]/10">
+                          {areas && (
+                            <p>
+                              <strong className="uppercase text-[10px] tracking-wider opacity-70">Areas: </strong>
+                              {areas}
+                            </p>
+                          )}
+                          {address && (
+                            <p>
+                              <strong className="uppercase text-[10px] tracking-wider opacity-70">Address: </strong>
+                              {address}
+                            </p>
+                          )}
+                          {vision5 && vision5 !== 'Not provided' && (
+                            <p className="md:col-span-2">
+                              <strong className="uppercase text-[10px] tracking-wider opacity-70">5–15 Yrs Vision: </strong>
+                              {vision5}
+                            </p>
+                          )}
+                          {vision15 && vision15 !== 'Not provided' && (
+                            <p className="md:col-span-2">
+                              <strong className="uppercase text-[10px] tracking-wider opacity-70">15–20 Yrs Vision: </strong>
+                              {vision15}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* TAB: BRAND & HERO */}
           {activeTab === 'hero' && (
             <div className="space-y-5">

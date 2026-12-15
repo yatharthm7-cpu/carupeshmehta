@@ -50,6 +50,10 @@ function doPost(e) {
       return handleSaveContent(ss, payload, timestamp);
     }
 
+    if (payload.type === 'get_submissions') {
+      return handleGetSubmissions(ss);
+    }
+
     return jsonResponse({ success: false, error: 'Unknown submission type' });
   } catch (err) {
     return jsonResponse({ success: false, error: String(err && err.message ? err.message : err) });
@@ -186,6 +190,37 @@ function handleSaveContent(ss, payload, timestamp) {
   sheet.getRange(2, 1).setValue(String(payload.contentJson || '{}'));
   sheet.getRange(2, 2).setValue(timestamp);
   return jsonResponse({ success: true, updatedAt: timestamp });
+}
+
+function handleGetSubmissions(ss) {
+  const readTab = function (sheetName) {
+    const sheet = ss.getSheetByName(sheetName);
+    if (!sheet || sheet.getLastRow() < 2) return [];
+    const values = sheet.getDataRange().getValues();
+    const headers = values[0].map(function (h) {
+      return String(h || '').trim();
+    });
+    const rows = [];
+    for (let i = values.length - 1; i >= 1; i--) {
+      const obj = {};
+      for (let j = 0; j < headers.length; j++) {
+        const cell = values[i][j];
+        if (cell instanceof Date) {
+          obj[headers[j]] = Utilities.formatDate(cell, 'Asia/Kolkata', 'dd/MM/yyyy HH:mm:ss') + ' IST';
+        } else {
+          obj[headers[j]] = cell !== null && cell !== undefined ? String(cell) : '';
+        }
+      }
+      rows.push(obj);
+    }
+    return rows;
+  };
+
+  return jsonResponse({
+    success: true,
+    consultations: readTab('Consultations'),
+    articleship: readTab('Articleship Applications'),
+  });
 }
 
 function getOrCreateSheet(ss, name, headers) {
