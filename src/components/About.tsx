@@ -32,11 +32,11 @@ export default function About() {
   const knowledgePillars = [
     {
       icon: <BookOpen className="w-5 h-5" />,
-      title: language === 'en' ? 'ICAI CPE & Technical Seminars' : 'ICAI CPE एवं तकनीकी सेमिनार',
+      title: language === 'en' ? 'ICAI CPE, Taxmann & CAAA Seminars' : 'ICAI CPE, टैक्समैन एवं CAAA सेमिनार',
       description:
         language === 'en'
-          ? 'Active participation in Continuing Professional Education (CPE) programs, study circles, and national seminars organized by ICAI and regional branches.'
-          : 'ICAI और क्षेत्रीय शाखाओं द्वारा आयोजित सतत व्यावसायिक शिक्षा (CPE) कार्यक्रमों, अध्ययन मंडलों और राष्ट्रीय सेमिनारों में नियमित भागीदारी।',
+          ? 'Active participation in Continuing Professional Education (CPE) programs, Taxmann Seminars, CAAA technical sessions, and study circles organized by ICAI and regional branches.'
+          : 'ICAI, टैक्समैन सेमिनार (Taxmann Seminars), CAAA तकनीकी सत्रों और क्षेत्रीय शाखाओं द्वारा आयोजित सतत व्यावसायिक शिक्षा (CPE) कार्यक्रमों में नियमित भागीदारी।',
     },
     {
       icon: <Scale className="w-5 h-5" />,
@@ -196,6 +196,61 @@ export default function About() {
               </motion.div>
             ))}
           </div>
+
+          {/* Lifetime Professional Memberships & Publications */}
+          <motion.div
+            variants={cardVariants}
+            className="mt-10 p-8 md:p-10 rounded-xl bg-[#17332A] dark:bg-[#0F231D] text-[#F3F1EA] border border-[#85D334]/30"
+          >
+            <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-8">
+              <div className="lg:max-w-md">
+                <span className="inline-block text-[10px] tracking-[0.25em] font-bold uppercase text-[#17332A] bg-[#85D334] px-3 py-1 rounded-sm mb-4">
+                  {language === 'en' ? 'Lifetime Memberships' : 'आजीवन सदस्यता'}
+                </span>
+                <h4 className="text-2xl font-black uppercase tracking-tight text-[#F3F1EA] mb-3">
+                  {language === 'en' ? 'Professional Associations & Journals' : 'व्यावसायिक संघ एवं पत्रिकाएं'}
+                </h4>
+                <p className="text-sm text-[#F3F1EA]/80 leading-relaxed">
+                  {language === 'en'
+                    ? 'We are proud lifetime members of leading professional bodies and continuously update ourselves through professional journals, tax magazines, and daily technical updates from these associations.'
+                    : 'हम प्रमुख व्यावसायिक संस्थाओं के आजीवन सदस्य हैं और इन संघों द्वारा प्रकाशित विभिन्न पत्रिकाओं, जर्नल्स और दैनिक तकनीकी अपडेट्स के माध्यम से निरंतर अद्यतन रहते हैं।'}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
+                {[
+                  {
+                    abbr: 'CITC',
+                    name: 'The Chamber of Income Tax Consultants Society',
+                  },
+                  {
+                    abbr: 'BCAS',
+                    name: "Bombay Chartered Accountants' Society",
+                  },
+                  {
+                    abbr: 'AIFTP',
+                    name: 'All India Federation of Tax Practitioners',
+                  },
+                  {
+                    abbr: 'CAAA',
+                    name: 'Chartered Accountants Association, Ahmedabad',
+                  },
+                ].map((assoc) => (
+                  <div
+                    key={assoc.abbr}
+                    className="p-4 rounded-lg bg-[#0F231D] dark:bg-[#17332A] border border-[#F3F1EA]/15 flex items-start gap-3"
+                  >
+                    <span className="text-[10px] font-black tracking-wider uppercase bg-[#85D334]/20 text-[#85D334] px-2 py-1 rounded shrink-0 mt-0.5">
+                      {assoc.abbr}
+                    </span>
+                    <span className="text-sm text-[#F3F1EA]/90 leading-snug font-medium">
+                      {assoc.name}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </motion.div>
         </motion.div>
       </div>
     </motion.section>
