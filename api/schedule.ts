@@ -6,6 +6,7 @@ import {
   createRateLimiter,
   isAllowedOrigin,
   createMailTransporter,
+  forwardToGoogleScript,
 } from '../lib/security.ts';
 
 type VercelRequest = IncomingMessage & {
@@ -84,14 +85,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const FIRM_EMAIL = process.env.FIRM_EMAIL || 'admin@carupeshmehta.com';
 
   try {
-    if (transporter) {
-      const safeName = sanitizeHeader(name);
-      const safeEmail = sanitizeHeader(email);
-      const safePhone = sanitizeHeader(phone || 'Not provided');
-      const safeDate = sanitizeHeader(date);
-      const safeTime = sanitizeHeader(time);
-      const safeService = sanitizeHeader(serviceType);
+    const safeName = sanitizeHeader(name);
+    const safeEmail = sanitizeHeader(email);
+    const safePhone = sanitizeHeader(phone || 'Not provided');
+    const safeDate = sanitizeHeader(date);
+    const safeTime = sanitizeHeader(time);
+    const safeService = sanitizeHeader(serviceType);
 
+    const sheetsResult = await forwardToGoogleScript('consultation', {
+      name: safeName,
+      email: safeEmail,
+      phone: safePhone,
+      serviceType: safeService,
+      date: safeDate,
+      time: safeTime,
+    });
+
+    if (sheetsResult.configured && !sheetsResult.ok) {
+      console.error('Google Sheets consultation forward failed:', sheetsResult.error);
+    }
+
+    if (transporter) {
       await transporter.sendMail({
         from: `"Website Consultation Booking" <${process.env.SMTP_USER}>`,
         to: FIRM_EMAIL,
@@ -106,10 +120,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           `Preferred Time: ${safeTime}`,
         ].join('\n'),
       });
-      return res.status(200).json({ success: true, delivered: true });
     }
 
-    return res.status(200).json({ success: true, delivered: false });
+    return res.status(200).json({
+      success: true,
+      delivered: Boolean(sheetsResult.ok || transporter),
+    });
   } catch (error) {
     console.error('Vercel /api/schedule error:', error instanceof Error ? error.message : 'Unknown error');
     return res.status(500).json({ error: 'Unable to process request right now' });

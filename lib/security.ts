@@ -258,3 +258,56 @@ export function createMailTransporter() {
     },
   });
 }
+
+/**
+ * Forward validated submissions securely to a Google Apps Script Web App
+ * (which logs to Google Sheets, saves resumes to Google Drive, and emails notifications).
+ */
+export async function forwardToGoogleScript(
+  type: 'articleship' | 'consultation',
+  payload: Record<string, unknown>
+): Promise<{ configured: boolean; ok: boolean; error?: string }> {
+  const scriptUrl = process.env.GOOGLE_APPS_SCRIPT_URL?.trim();
+  if (!scriptUrl) {
+    return { configured: false, ok: false };
+  }
+
+  try {
+    const parsedUrl = new URL(scriptUrl);
+    if (parsedUrl.protocol !== 'https:') {
+      return { configured: true, ok: false, error: 'GOOGLE_APPS_SCRIPT_URL must use HTTPS' };
+    }
+  } catch {
+    return { configured: true, ok: false, error: 'Invalid GOOGLE_APPS_SCRIPT_URL' };
+  }
+
+  const secret = process.env.GOOGLE_APPS_SCRIPT_SECRET?.trim() || '';
+
+  const response = await fetch(scriptUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    redirect: 'follow',
+    signal: AbortSignal.timeout(15_000),
+    body: JSON.stringify({
+      secret,
+      type,
+      ...payload,
+    }),
+  });
+
+  if (!response.ok) {
+    return { configured: true, ok: false, error: `Apps Script responded with HTTP ${response.status}` };
+  }
+
+  const text = await response.text();
+  try {
+    const json = JSON.parse(text);
+    if (json && json.success === false) {
+      return { configured: true, ok: false, error: json.error || 'Apps Script rejected request' };
+    }
+  } catch {
+    // Non-JSON 200 response from Apps Script redirect
+  }
+
+  return { configured: true, ok: true };
+}

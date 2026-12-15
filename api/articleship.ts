@@ -8,6 +8,7 @@ import {
   createRateLimiter,
   isAllowedOrigin,
   createMailTransporter,
+  forwardToGoogleScript,
 } from '../lib/security.ts';
 
 type VercelRequest = IncomingMessage & {
@@ -86,18 +87,41 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const FIRM_EMAIL = process.env.FIRM_EMAIL || 'admin@carupeshmehta.com';
 
   try {
-    if (transporter) {
-      const safeName = sanitizeHeader(data.fullName);
-      const safeEmail = sanitizeHeader(data.email);
-      const safePhone = sanitizeHeader(data.phone);
-      const safeCollege = sanitizeHeader(data.collegeName);
-      const safeStatus = sanitizeHeader(data.academicStatus);
-      const safeJoining = sanitizeHeader(data.preferredJoiningDate);
-      const safeFilename = sanitizeFilename(data.resumeFileName);
-      const areas = data.areasOfInterest
-        .map((area) => (area === 'Other' && data.otherInterest ? `Other: ${sanitizeHeader(data.otherInterest)}` : sanitizeHeader(area)))
-        .join(', ');
+    const safeName = sanitizeHeader(data.fullName);
+    const safeEmail = sanitizeHeader(data.email);
+    const safePhone = sanitizeHeader(data.phone);
+    const safeAddress = sanitizeText(data.address);
+    const safeCollege = sanitizeHeader(data.collegeName);
+    const safeStatus = sanitizeHeader(data.academicStatus);
+    const safeJoining = sanitizeHeader(data.preferredJoiningDate);
+    const safeFilename = sanitizeFilename(data.resumeFileName);
+    const safeVision5to15 = sanitizeText(data.careerVision5to15);
+    const safeVision15to20 = sanitizeText(data.careerVision15to20);
+    const areas = data.areasOfInterest
+      .map((area) => (area === 'Other' && data.otherInterest ? `Other: ${sanitizeHeader(data.otherInterest)}` : sanitizeHeader(area)))
+      .join(', ');
 
+    const sheetsResult = await forwardToGoogleScript('articleship', {
+      fullName: safeName,
+      phone: safePhone,
+      email: safeEmail,
+      address: safeAddress,
+      collegeName: safeCollege,
+      academicStatus: safeStatus,
+      areasOfInterest: areas,
+      careerVision5to15: safeVision5to15,
+      careerVision15to20: safeVision15to20,
+      preferredJoiningDate: safeJoining,
+      resumeFileName: safeFilename,
+      resumeMimeType: data.resumeMimeType,
+      resumeBase64: data.resumeBase64,
+    });
+
+    if (sheetsResult.configured && !sheetsResult.ok) {
+      console.error('Google Sheets articleship forward failed:', sheetsResult.error);
+    }
+
+    if (transporter) {
       await transporter.sendMail({
         from: `"Articleship Application" <${process.env.SMTP_USER}>`,
         to: FIRM_EMAIL,
@@ -107,17 +131,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           `Full Name: ${safeName}`,
           `Phone Number: ${safePhone}`,
           `Email: ${safeEmail}`,
-          `Address: ${sanitizeText(data.address)}`,
+          `Address: ${safeAddress}`,
           `College / University: ${safeCollege}`,
           `Current Academic Status: ${safeStatus}`,
           `Areas of Interest: ${areas}`,
           `Preferred Joining Date: ${safeJoining}`,
           '',
           `Where do you see yourself in the professional career after 5-15 years?`,
-          sanitizeText(data.careerVision5to15),
+          safeVision5to15,
           '',
           `Where do you see yourself after 15-20 years?`,
-          sanitizeText(data.careerVision15to20),
+          safeVision15to20,
         ].join('\n'),
         attachments: [
           {
@@ -127,11 +151,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           },
         ],
       });
-
-      return res.status(200).json({ success: true, delivered: true });
     }
 
-    return res.status(200).json({ success: true, delivered: false });
+    return res.status(200).json({
+      success: true,
+      delivered: Boolean(sheetsResult.ok || transporter),
+    });
   } catch (error) {
     console.error('Vercel /api/articleship error:', error instanceof Error ? error.message : 'Unknown error');
     return res.status(500).json({ error: 'Unable to process application right now' });
