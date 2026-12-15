@@ -25,7 +25,6 @@ import {
   HandHeart,
   Pill,
   Home,
-  Sun,
   Store,
   Wrench,
   Monitor,
@@ -33,6 +32,7 @@ import {
   Plane,
   Briefcase,
   BellRing,
+  Shirt,
 } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 
@@ -115,11 +115,11 @@ export default function About() {
     { name: 'Pharmaceuticals & Life Sciences', icon: <Pill className="w-4 h-4" /> },
     { name: 'Power Generation', icon: <Zap className="w-4 h-4" /> },
     { name: 'Real Estate', icon: <Home className="w-4 h-4" /> },
-    { name: 'Renewable Energy (Solar & Wind)', icon: <Sun className="w-4 h-4" /> },
     { name: 'Retail', icon: <Store className="w-4 h-4" /> },
-    { name: 'Services', icon: <Briefcase className="w-4 h-4" /> },
+    { name: 'Service Sector', icon: <Briefcase className="w-4 h-4" /> },
     { name: 'Steel & Metals', icon: <Wrench className="w-4 h-4" /> },
     { name: 'Technology & IT Services', icon: <Monitor className="w-4 h-4" /> },
+    { name: 'Textile', icon: <Shirt className="w-4 h-4" /> },
     { name: 'Trading', icon: <ArrowLeftRight className="w-4 h-4" /> },
     { name: 'Travel & Tourism', icon: <Plane className="w-4 h-4" /> },
   ];
