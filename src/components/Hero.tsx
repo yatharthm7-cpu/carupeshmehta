@@ -3,7 +3,11 @@ import { motion } from 'motion/react';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 
-export default function Hero() {
+interface HeroProps {
+  onOpenConsultation: () => void;
+}
+
+export default function Hero({ onOpenConsultation }: HeroProps) {
   const { t } = useLanguage();
 
   const containerVariants = {
@@ -54,9 +58,13 @@ export default function Hero() {
             </motion.p>
             
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-4">
-              <a href="#contact" className="inline-flex justify-center items-center gap-2 bg-[#17332A] hover:bg-[#85D334] text-[#F3F1EA] hover:text-[#17332A] dark:bg-[#85D334] dark:hover:bg-[#74BE29] dark:text-[#17332A] px-8 py-4 text-[10px] tracking-[0.2em] font-bold uppercase transition-all duration-300 hover:scale-105 rounded-sm">
+              <button
+                type="button"
+                onClick={onOpenConsultation}
+                className="inline-flex justify-center items-center gap-2 bg-[#17332A] hover:bg-[#85D334] text-[#F3F1EA] hover:text-[#17332A] dark:bg-[#85D334] dark:hover:bg-[#74BE29] dark:text-[#17332A] px-8 py-4 text-[10px] tracking-[0.2em] font-bold uppercase transition-all duration-300 hover:scale-105 rounded-sm cursor-pointer"
+              >
                 {t('scheduleConsultation')} <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
-              </a>
+              </button>
               <a href="#services" className="inline-flex justify-center items-center gap-2 border border-[#17332A]/35 dark:border-[#F3F1EA]/35 hover:border-[#85D334] hover:bg-[#85D334]/20 dark:hover:bg-[#85D334]/15 text-[#17332A] dark:text-[#F3F1EA] hover:text-[#17332A] dark:hover:text-[#85D334] px-8 py-4 text-[10px] tracking-[0.2em] font-bold uppercase transition-all duration-300 hover:scale-105 rounded-sm">
                 {t('exploreServices')}
               </a>

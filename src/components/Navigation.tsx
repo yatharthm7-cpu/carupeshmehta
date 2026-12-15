@@ -2,7 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { Menu, X, Sun, Moon, Globe } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 
-export default function Navigation() {
+interface NavigationProps {
+  onOpenConsultation: () => void;
+}
+
+export default function Navigation({ onOpenConsultation }: NavigationProps) {
   const { language, setLanguage, t } = useLanguage();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -93,9 +97,13 @@ export default function Navigation() {
             {theme === 'dark' ? <Sun size={14} className="text-[#85D334]" /> : <Moon size={14} className="text-[#17332A]" />}
           </button>
 
-          <a href="#contact" className="bg-[#17332A] hover:bg-[#85D334] text-[#F3F1EA] hover:text-[#17332A] dark:bg-[#85D334] dark:hover:bg-[#74BE29] dark:text-[#17332A] border border-[#17332A] dark:border-[#85D334] px-4 py-2 text-[10px] tracking-[0.15em] font-bold uppercase transition-all duration-300 rounded-sm whitespace-nowrap shrink-0">
+          <button
+            type="button"
+            onClick={onOpenConsultation}
+            className="bg-[#17332A] hover:bg-[#85D334] text-[#F3F1EA] hover:text-[#17332A] dark:bg-[#85D334] dark:hover:bg-[#74BE29] dark:text-[#17332A] border border-[#17332A] dark:border-[#85D334] px-4 py-2 text-[10px] tracking-[0.15em] font-bold uppercase transition-all duration-300 rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
+          >
             {t('bookConsultation')}
-          </a>
+          </button>
         </nav>
 
         {/* Mobile controls */}
@@ -163,9 +171,16 @@ export default function Navigation() {
             </div>
           </div>
 
-          <a href="#contact" className="bg-[#17332A] hover:bg-[#85D334] text-[#F3F1EA] hover:text-[#17332A] dark:bg-[#85D334] dark:hover:bg-[#74BE29] dark:text-[#17332A] text-[10px] tracking-[0.2em] font-bold uppercase text-center px-4 py-3 mt-4 rounded-sm transition-colors" onClick={() => setMobileMenuOpen(false)}>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onOpenConsultation();
+            }}
+            className="bg-[#17332A] hover:bg-[#85D334] text-[#F3F1EA] hover:text-[#17332A] dark:bg-[#85D334] dark:hover:bg-[#74BE29] dark:text-[#17332A] text-[10px] tracking-[0.2em] font-bold uppercase text-center px-4 py-3 mt-4 rounded-sm transition-colors cursor-pointer"
+          >
             {t('bookConsultation')}
-          </a>
+          </button>
         </div>
       )}
     </header>

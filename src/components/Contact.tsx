@@ -162,7 +162,12 @@ export default function Contact() {
                 <h4 className="text-[10px] tracking-widest uppercase text-[#85D334] font-bold mb-2">
                   {language === 'en' ? 'Direct Line' : 'सीधी लाइन'}
                 </h4>
-                <p className="text-sm text-[#F3F1EA]/85 font-mono">+91 79 40038090</p>
+                <a
+                  href="tel:+917940038090"
+                  className="text-sm text-[#F3F1EA]/85 hover:text-[#85D334] underline decoration-[#85D334]/40 underline-offset-4 transition-colors font-mono"
+                >
+                  +91 79 40038090
+                </a>
               </div>
 
               <div className="flex flex-col items-center gap-2 border-b border-[#F3F1EA]/15 pb-6 w-full">
@@ -181,7 +186,12 @@ export default function Contact() {
                 <h4 className="text-[10px] tracking-widest uppercase text-[#85D334] font-bold mb-2">
                   {language === 'en' ? 'Digital Inquiry' : 'डिजिटल पूछताछ'}
                 </h4>
-                <p className="text-sm text-[#F3F1EA]/85 font-mono">admin@carupeshmehta.com</p>
+                <a
+                  href="mailto:admin@carupeshmehta.com"
+                  className="text-sm text-[#F3F1EA]/85 hover:text-[#85D334] underline decoration-[#85D334]/40 underline-offset-4 transition-colors font-mono"
+                >
+                  admin@carupeshmehta.com
+                </a>
               </div>
 
               <div className="flex flex-col items-center gap-2 w-full">

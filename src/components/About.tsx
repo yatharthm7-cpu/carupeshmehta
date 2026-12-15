@@ -88,7 +88,7 @@ export default function About() {
             
             <motion.div variants={itemVariants} className="grid grid-cols-2 gap-12 border-t border-[#17332A]/15 dark:border-[#F3F1EA]/15 pt-10 col-span-2">
               <div className="space-y-2">
-                <p className="text-5xl font-light tracking-tighter text-[#17332A] dark:text-[#F3F1EA]">500<span className="text-xl align-top font-bold text-[#85D334]">+</span></p>
+                <p className="text-5xl font-light tracking-tighter text-[#17332A] dark:text-[#F3F1EA]">2000<span className="text-xl align-top font-bold text-[#85D334]">+</span></p>
                 <p className="text-[10px] font-bold uppercase tracking-widest text-[#17332A]/65 dark:text-[#F3F1EA]/65">{t('clientsServedLabel')}</p>
               </div>
               <div className="space-y-2 border-l border-[#17332A]/15 dark:border-[#F3F1EA]/15 pl-12">

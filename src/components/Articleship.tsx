@@ -69,7 +69,7 @@ export default function Articleship() {
               {points.map((point, index) => (
                 <div key={index} className="flex items-start">
                   <CheckCircle2 className="text-[#85D334] bg-[#17332A] dark:bg-transparent rounded-full p-0.5 w-5 h-5 mr-3 shrink-0 mt-0.5" />
-                  <span className="text-sm font-mono text-[#17332A]/80 dark:text-[#F3F1EA]/80">{point}</span>
+                  <span className="text-sm font-sans leading-relaxed text-[#17332A]/75 dark:text-[#F3F1EA]/80">{point}</span>
                 </div>
               ))}
             </motion.div>
