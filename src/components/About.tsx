@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Target, Shield, Zap, Award, BookOpen, Scale, Users, Laptop } from 'lucide-react';
+import { Target, Shield, Zap, Award, BookOpen, Scale, Users, Laptop, Building2 } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 
 export default function About() {
@@ -62,6 +62,30 @@ export default function About() {
           ? 'Continuous alignment with revised Accounting & Auditing Standards, e-filing utilities, and structured digital documentation workflows.'
           : 'संशोधित लेखांकन एवं ऑडिटिंग मानकों, ई-फाइलिंग उपयोगिताओं और व्यवस्थित डिजिटल दस्तावेज़ीकरण प्रक्रियाओं का निरंतर अद्यतन।',
     },
+  ];
+
+  const industriesServed = [
+    'Chemicals & Dyes',
+    'E-Commerce',
+    'Electronic Goods',
+    'Financial Institutions',
+    'FMCG & Consumer Products',
+    'Food Processing',
+    'Healthcare',
+    'Hotels & Hospitality',
+    'Industrial Plastics & Polymers',
+    'Jewellers, Gems & Jewellery',
+    'Logistics & Supply Chain',
+    'Manufacturing',
+    'Media, Entertainment & Broadcasting',
+    'Pharmaceuticals & Life Sciences',
+    'Power Generation',
+    'Real Estate',
+    'Renewable Energy (Solar & Wind)',
+    'Retail',
+    'Steel & Metals',
+    'Technology & IT Services',
+    'Travel & Tourism',
   ];
 
   const leftVariants = {
@@ -193,6 +217,52 @@ export default function About() {
                 <p className="text-sm text-[#17332A]/75 dark:text-[#F3F1EA]/75 leading-relaxed">
                   {pillar.description}
                 </p>
+              </motion.div>
+            ))}
+          </div>
+        </motion.div>
+
+        {/* Industries We Have Served (Alphabetical A-Z) */}
+        <motion.div
+          variants={leftVariants}
+          className="mt-24 pt-16 border-t border-[#17332A]/15 dark:border-[#F3F1EA]/15"
+        >
+          <div className="max-w-3xl mb-12">
+            <motion.span
+              variants={itemVariants}
+              className="inline-block text-[10px] tracking-[0.3em] font-bold uppercase bg-[#85D334]/25 text-[#17332A] dark:bg-[#85D334]/15 dark:text-[#85D334] px-3 py-1 rounded-sm mb-4"
+            >
+              {language === 'en' ? 'Sector Experience' : 'क्षेत्रीय अनुभव'}
+            </motion.span>
+            <motion.h3
+              variants={itemVariants}
+              className="text-3xl md:text-5xl font-black tracking-tighter uppercase text-[#17332A] dark:text-[#F3F1EA] mb-4 leading-[0.95]"
+            >
+              {language === 'en' ? 'Industries We Have Served' : 'जिन उद्योगों को हमने सेवा दी है'}
+            </motion.h3>
+            <motion.p
+              variants={itemVariants}
+              className="text-sm md:text-base text-[#17332A]/75 dark:text-[#F3F1EA]/75 leading-relaxed"
+            >
+              {language === 'en'
+                ? 'Over 28+ years of practice, we have handled taxation, auditing, appellate, and compliance engagements across diverse industry sectors.'
+                : '28+ वर्षों के अनुभव में, हमने विभिन्न उद्योग क्षेत्रों में कराधान, ऑडिटिंग, अपीलीय और अनुपालन कार्य संभाले हैं।'}
+            </motion.p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {industriesServed.map((industry) => (
+              <motion.div
+                key={industry}
+                variants={cardVariants}
+                className="flex items-center gap-3.5 px-5 py-4 rounded-lg bg-[#E9E6DC]/60 dark:bg-[#0F231D] border border-[#17332A]/15 dark:border-[#F3F1EA]/15 hover:border-[#85D334] transition-colors duration-200"
+              >
+                <div className="w-8 h-8 rounded-md bg-[#17332A] dark:bg-[#85D334]/15 text-[#85D334] flex items-center justify-center shrink-0">
+                  <Building2 className="w-4 h-4" />
+                </div>
+                <span className="text-sm font-semibold text-[#17332A] dark:text-[#F3F1EA]">
+                  {industry}
+                </span>
               </motion.div>
             ))}
           </div>
