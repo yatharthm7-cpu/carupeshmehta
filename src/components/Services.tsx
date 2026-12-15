@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { FileText, TrendingUp, Building2, Briefcase, Calculator, ShieldCheck, X, CheckCircle2, Calendar } from 'lucide-react';
+import { FileText, Building2, Briefcase, Calculator, X, CheckCircle2, Calendar } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 
 interface ServicesProps {
@@ -49,19 +49,6 @@ export default function Services({ onOpenConsultation }: ServicesProps) {
       note: 'Statutory taxation and representation details are provided on a pull-model basis upon user request.',
     },
     {
-      icon: <ShieldCheck className="w-8 h-8" />,
-      title: t('corpAdvisoryTitle'),
-      description: t('corpAdvisoryDesc'),
-      category: 'Corporate & Regulatory',
-      details: [
-        'Corporate governance, statutory filings, and Companies Act compliance',
-        'Advisory on capital structure, restructurings, and compliance frameworks',
-        'Ongoing consulting, advising, and guidance for management teams',
-        'Regulatory coordination and statutory documentation review',
-      ],
-      note: 'Non-exclusive corporate advisory information presented for general reference.',
-    },
-    {
       icon: <Briefcase className="w-8 h-8" />,
       title: t('appellateTitle'),
       description: t('appellateDesc'),
@@ -91,27 +78,14 @@ export default function Services({ onOpenConsultation }: ServicesProps) {
       icon: <Building2 className="w-8 h-8" />,
       title: t('businessSetupTitle'),
       description: t('businessSetupDesc'),
-      category: 'Formation & Structuring',
+      category: 'Formation & Advisory',
       details: [
         'Formation of organizations (Private Limited, LLP, Partnership, Proprietorship)',
         'End-to-end business set-up, statutory registrations, and initial compliance setup',
-        'Project financing advisory, CMA data preparation, and financial projections',
-        'Structuring guidance tailored to operational and tax efficiency',
+        'Business Development Planning and project financing advisory',
+        'Structuring guidance and management consulting tailored to operational efficiency',
       ],
-      note: 'Structured setup support for new ventures and expanding businesses.',
-    },
-    {
-      icon: <TrendingUp className="w-8 h-8" />,
-      title: t('strategicTitle'),
-      description: t('strategicDesc'),
-      category: 'Management & Business Advisory',
-      details: [
-        'Business Development Planning for sustainable enterprise growth',
-        'Strategic business advisory for operational scaling and capital allocation',
-        'Management consulting, financial modeling, and cash-flow planning',
-        'Long-term succession, structuring, and business continuity guidance',
-      ],
-      note: 'Non-exclusive strategic business advisory presented for informational purposes.',
+      note: 'Structured setup and advisory support for new ventures and growing businesses.',
     },
   ];
 
@@ -170,7 +144,7 @@ export default function Services({ onOpenConsultation }: ServicesProps) {
         </motion.div>
 
         <motion.div 
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-0 border-t border-l border-[#F3F1EA]/15"
+          className="grid grid-cols-1 md:grid-cols-2 gap-0 border-t border-l border-[#F3F1EA]/15"
           variants={gridVariants}
         >
           {services.map((service, index) => (

@@ -96,15 +96,15 @@ export default function Footer() {
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-12 lg:gap-8 mb-14">
           <div className="md:col-span-12 lg:col-span-6">
-            <a href="#home" className="flex items-center gap-4 mb-6 w-fit group bg-[#F3F1EA] px-4 py-2.5 rounded-md border border-[#85D334]/30">
+            <a href="#home" className="flex items-center gap-4 mb-6 w-fit group">
               <img 
                 src="/ca-india-logo.png" 
                 alt="CA India - Rupesh Mehta & Associates" 
-                className="h-12 md:h-14 w-auto object-contain"
+                className="h-14 md:h-16 w-auto object-contain"
               />
             </a>
             <p className="text-[#F3F1EA]/75 font-serif italic leading-relaxed max-w-lg text-base">
-              Providing professional financial, taxation, auditing, and strategic business advisory services with a focus on statutory compliance, integrity, and methodical guidance.
+              Providing professional accounting, taxation, auditing, and business set-up services with a focus on statutory compliance, integrity, and methodical guidance.
             </p>
           </div>
           
@@ -123,10 +123,10 @@ export default function Footer() {
           <div className="md:col-span-6 lg:col-span-3">
             <h4 className="text-[#85D334] font-bold mb-6 uppercase text-[10px] tracking-[0.2em]">Services</h4>
             <ul className="space-y-4 text-[10px] tracking-[0.2em] uppercase font-bold">
-              <li><a href="#services" className="hover:text-[#85D334] transition-colors">Taxation</a></li>
-              <li><a href="#services" className="hover:text-[#85D334] transition-colors">Audit &amp; Assurance</a></li>
-              <li><a href="#services" className="hover:text-[#85D334] transition-colors">Company Formation</a></li>
-              <li><a href="#services" className="hover:text-[#85D334] transition-colors">Strategic Business Advisory</a></li>
+              <li><a href="#services" className="hover:text-[#85D334] transition-colors">Taxation &amp; Compliance</a></li>
+              <li><a href="#services" className="hover:text-[#85D334] transition-colors">Appellate &amp; GSTAT Work</a></li>
+              <li><a href="#services" className="hover:text-[#85D334] transition-colors">Auditing</a></li>
+              <li><a href="#services" className="hover:text-[#85D334] transition-colors">Business Set-up &amp; Advisory</a></li>
             </ul>
           </div>
         </div>

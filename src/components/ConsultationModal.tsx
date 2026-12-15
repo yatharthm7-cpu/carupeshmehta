@@ -65,11 +65,9 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
 
   const serviceOptions = [
     t('taxationTitle'),
-    t('corpAdvisoryTitle'),
     t('appellateTitle'),
     t('auditingTitle'),
     t('businessSetupTitle'),
-    t('strategicTitle'),
     language === 'en' ? 'Other Advisory Inquiry' : 'अन्य सलाहकार पूछताछ',
   ];
 

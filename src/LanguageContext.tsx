@@ -43,16 +43,12 @@ export interface TranslationDictionary {
   learnMore: string;
   taxationTitle: string;
   taxationDesc: string;
-  corpAdvisoryTitle: string;
-  corpAdvisoryDesc: string;
   appellateTitle: string;
   appellateDesc: string;
   auditingTitle: string;
   auditingDesc: string;
   businessSetupTitle: string;
   businessSetupDesc: string;
-  strategicTitle: string;
-  strategicDesc: string;
 
   // Contact
   getInTouch: string;
@@ -95,7 +91,7 @@ const translations: Record<Language, Record<string, string>> = {
     // About
     aboutHeading: 'Our Profile',
     aboutTitle: 'A Legacy of Trust & Financial Excellence',
-    aboutText1: 'Based in Ahmedabad, Gujarat, CA Rupesh Mehta brings over 28 years of specialized experience in taxation, corporate advisory, and strategic business advisory.',
+    aboutText1: 'Based in Ahmedabad, Gujarat, CA Rupesh Mehta brings over 28 years of specialized experience in taxation, auditing, appellate representation, and business set-up advisory.',
     aboutText2: 'As the founder of Rupesh Mehta & Associates, practicing since 1999, his firm goes beyond conventional accounting to serve as a robust statutory and strategic partner. They provide expert guidance in direct and indirect taxation, audit, and complex assessment representation before key tax authorities.',
     clientsServedCount: '3200+',
     clientsServedLabel: 'Clients Served Till Date',
@@ -112,16 +108,12 @@ const translations: Record<Language, Record<string, string>> = {
     learnMore: 'Learn more',
     taxationTitle: 'Taxation & Compliance',
     taxationDesc: 'Comprehensive tax planning, GST compliance reviews, and proactive statutory compliance tracking.',
-    corpAdvisoryTitle: 'Corporate Advisory',
-    corpAdvisoryDesc: 'Providing strategic financial guidance, compliance advisory, and growth solutions for corporates.',
     appellateTitle: 'Appellate & GSTAT Work',
     appellateDesc: 'Expert representation before ITAT and Commissioner Appeals, plus handling GSTAT Appeal Work for both Central and State GST across various states.',
     auditingTitle: 'Auditing',
     auditingDesc: 'Rigorous internal audits, specialized information system audits, and corporate risk management.',
-    businessSetupTitle: 'Business Set-up',
-    businessSetupDesc: 'Initial business structuring, formation of organizations, and project financing solutions.',
-    strategicTitle: 'Strategic Business Advisory',
-    strategicDesc: 'Business development planning, capital structuring, and strategic business advisory tailored for growing enterprises.',
+    businessSetupTitle: 'Business Set-up & Advisory',
+    businessSetupDesc: 'Initial business structuring, formation of organizations, business development planning, and project financing solutions.',
 
     // Contact
     getInTouch: 'Get in touch',
@@ -162,7 +154,7 @@ const translations: Record<Language, Record<string, string>> = {
     // About
     aboutHeading: 'हमारा प्रोफाइल',
     aboutTitle: 'विश्वास और वित्तीय उत्कृष्टता की एक विरासत',
-    aboutText1: 'अहमदाबाद, गुजरात में स्थित, सीए रुपेश मेहता कराधान, कॉर्पोरेट सलाहकार और रणनीतिक व्यावसायिक सलाहकार में 28 से अधिक वर्षों का विशिष्ट अनुभव रखते हैं।',
+    aboutText1: 'अहमदाबाद, गुजरात में स्थित, सीए रुपेश मेहता कराधान, लेखापरीक्षा, अपीलीय प्रतिनिधित्व और व्यापार स्थापना सलाहकार में 28 से अधिक वर्षों का विशिष्ट अनुभव रखते हैं।',
     aboutText2: '1999 से प्रैक्टिस कर रहे रुपेश मेहता एंड एसोसिएट्स के संस्थापक के रूप में, उनकी फर्म पारंपरिक लेखांकन से आगे बढ़कर एक मजबूत वैधानिक और रणनीतिक भागीदार के रूप में कार्य करती है। वे प्रत्यक्ष और अप्रत्यक्ष कराधान, ऑडिट और कर अधिकारियों के समक्ष प्रतिनिधित्व में विशेषज्ञ मार्गदर्शन प्रदान करते हैं।',
     clientsServedCount: '3200+',
     clientsServedLabel: 'अब तक सेवा प्राप्त ग्राहक',
@@ -179,16 +171,12 @@ const translations: Record<Language, Record<string, string>> = {
     learnMore: 'और जानें',
     taxationTitle: 'कराधान और अनुपालन',
     taxationDesc: 'व्यापक कर योजना, जीएसटी अनुपालन समीक्षा और सक्रिय वैधानिक अनुपालन ट्रैकिंग।',
-    corpAdvisoryTitle: 'कॉर्पोरेट सलाहकार',
-    corpAdvisoryDesc: 'कॉर्पोरेट्स के लिए रणनीतिक वित्तीय मार्गदर्शन, अनुपालन सलाहकार और विकास समाधान प्रदान करना।',
     appellateTitle: 'अपीलीय एवं GSTAT कार्य',
     appellateDesc: 'आईटीएटी और कमिश्नर अपील्स के समक्ष विशेषज्ञ प्रतिनिधित्व, तथा विभिन्न राज्यों में सेंट्रल और स्टेट जीएसटी दोनों के लिए GSTAT अपील कार्य।',
     auditingTitle: 'लेखापरीक्षा (ऑडिटिंग)',
     auditingDesc: 'सख्त आंतरिक ऑडिट, विशेष सूचना प्रणाली ऑडिट और ऑडिट जोखिम प्रबंधन।',
-    businessSetupTitle: 'व्यापार स्थापना',
-    businessSetupDesc: 'प्रारंभिक व्यावसायिक संरचना, संगठनों का गठन और परियोजना वित्तपोषण समाधान।',
-    strategicTitle: 'रणनीतिक व्यावसायिक सलाहकार',
-    strategicDesc: 'बढ़ते उद्यमों के लिए व्यवसाय विकास योजना, पूंजी संरचना और रणनीतिक व्यावसायिक सलाहकार सेवाएं।',
+    businessSetupTitle: 'व्यापार स्थापना एवं सलाहकार',
+    businessSetupDesc: 'प्रारंभिक व्यावसायिक संरचना, संगठनों का गठन, व्यवसाय विकास योजना और परियोजना वित्तपोषण समाधान।',
 
     // Contact
     getInTouch: 'संपर्क करें',

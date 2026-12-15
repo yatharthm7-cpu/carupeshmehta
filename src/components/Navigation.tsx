@@ -50,7 +50,7 @@ export default function Navigation({ onOpenConsultation }: NavigationProps) {
     <header className={`fixed top-0 w-full z-50 transition-all duration-300 ${isScrolled ? 'bg-[#F3F1EA]/95 dark:bg-[#17332A]/95 backdrop-blur-md shadow-sm py-2.5 border-b border-[#17332A]/10 dark:border-[#F3F1EA]/10' : 'bg-[#F3F1EA] dark:bg-[#17332A] py-3.5 border-b border-[#17332A]/10 dark:border-[#F3F1EA]/10'}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center gap-4">
         <a href="#home" className="flex items-center gap-3 sm:gap-3.5 group flex-shrink-0">
-          <div className="dark:bg-[#F3F1EA]/95 dark:px-2.5 dark:py-1 dark:rounded-md transition-all duration-300">
+          <div className="transition-all duration-300">
             <img 
               src="/ca-india-logo.png" 
               alt="CA India - Rupesh Mehta & Associates" 
