@@ -116,6 +116,10 @@ export default function Services() {
             </motion.div>
           ))}
         </motion.div>
+
+        <p className="mt-10 text-center text-[11px] font-mono text-[#F3F1EA]/65 max-w-3xl mx-auto leading-relaxed">
+          Per the ICAI 13th Edition Code of Ethics (2026), statutory audit and attestation services are offered strictly on a pull-model basis upon client request; non-exclusive management and advisory information is presented for general informational purposes only.
+        </p>
       </div>
     </motion.section>
   );

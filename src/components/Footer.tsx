@@ -19,12 +19,18 @@ export default function Footer() {
     return '';
   });
   const [errorMsg, setErrorMsg] = useState('');
+  const [optInConsent, setOptInConsent] = useState(false);
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !email.includes('@')) {
       setStatus('error');
       setErrorMsg('Please enter a valid email address.');
+      return;
+    }
+    if (!optInConsent) {
+      setStatus('error');
+      setErrorMsg('Please check the explicit opt-in consent box to request regulatory updates.');
       return;
     }
     
@@ -122,11 +128,11 @@ export default function Footer() {
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-12 lg:gap-8 mb-16">
           <div className="md:col-span-12 lg:col-span-4">
-            <a href="#" className="flex items-center gap-4 mb-8 w-fit group bg-[#F3F1EA] p-4 rounded-sm">
+            <a href="#home" className="flex items-center gap-4 mb-8 w-fit group bg-white px-4 py-3 rounded-md border border-[#85D334]/30">
               <img 
-                src="/RM&A Logo.png" 
-                alt="RM&A - Rupesh Mehta & Associates" 
-                className="h-12 md:h-16 w-auto object-contain"
+                src="/ca-india-logo.png" 
+                alt="CA India - Rupesh Mehta & Associates" 
+                className="h-12 md:h-14 w-auto object-contain"
               />
             </a>
             <p className="text-[#F3F1EA]/75 font-serif italic leading-relaxed max-w-md text-base">
@@ -156,9 +162,9 @@ export default function Footer() {
           </div>
 
           <div className="md:col-span-4 lg:col-span-4 flex flex-col justify-start">
-            <h4 className="text-[#85D334] font-bold mb-8 uppercase text-[10px] tracking-[0.2em]">Newsletter</h4>
+            <h4 className="text-[#85D334] font-bold mb-8 uppercase text-[10px] tracking-[0.2em]">Regulatory &amp; Tax Updates (Opt-In)</h4>
             <p className="text-[#F3F1EA]/75 text-xs font-mono leading-relaxed mb-6">
-              Sign up to receive monthly updates regarding changing Indian tax laws, compliance alerts, and strategic corporate accounting insights.
+              Opt in to receive periodic informational updates on Indian tax laws, GST circulars, and general compliance insights. Statutory audit and attestation services remain strictly pull-only.
             </p>
             {status === 'success' ? (
               <motion.div 
@@ -210,6 +216,18 @@ export default function Footer() {
                     <ArrowRight size={14} />
                   </button>
                 </div>
+                <label className="flex items-start gap-2 text-[10px] font-mono text-[#F3F1EA]/75 cursor-pointer leading-relaxed">
+                  <input
+                    type="checkbox"
+                    checked={optInConsent}
+                    onChange={(e) => {
+                      setOptInConsent(e.target.checked);
+                      if (status === 'error') setStatus('idle');
+                    }}
+                    className="mt-0.5 accent-[#85D334] cursor-pointer shrink-0"
+                  />
+                  <span>I explicitly request periodic tax &amp; regulatory updates by email (ICAI opt-in; no solicitation of statutory audit services).</span>
+                </label>
                 {status === 'loading' && (
                   <p className="text-[10px] font-mono text-[#85D334] animate-pulse">Initializing direct subscription pathway...</p>
                 )}
@@ -225,8 +243,8 @@ export default function Footer() {
         </div>
 
         <div className="pt-8 border-t border-[#F3F1EA]/15 space-y-4">
-          <p className="text-[11px] font-mono text-[#F3F1EA]/55 leading-relaxed">
-            Disclaimer: In accordance with the Website Guidelines of the Institute of Chartered Accountants of India (ICAI), this website is designed on a pull-model basis solely for providing general information upon user request and does not constitute advertisement or solicitation of professional work.
+          <p className="text-[11px] font-mono text-[#F3F1EA]/60 leading-relaxed">
+            Disclaimer: In accordance with the ICAI Website Guidelines and the 13th Edition of the ICAI Code of Ethics (2026), this website operates on a pull-model basis for providing factual information upon user request. Exclusive Chartered Accountancy services (including statutory audit and attestation) remain strictly pull-only and are not solicited or advertised. Any opt-in communications are limited strictly to general regulatory updates and non-exclusive advisory.
           </p>
           <div className="flex flex-col md:flex-row justify-between items-center gap-6">
             <p className="text-[10px] tracking-[0.2em] uppercase font-bold text-[#F3F1EA]/60">
