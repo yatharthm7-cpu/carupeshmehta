@@ -73,7 +73,7 @@ export default function Hero({ onOpenConsultation }: HeroProps) {
 
             <motion.div variants={itemVariants} className="mt-12 flex items-center gap-10">
               <div className="space-y-1">
-                <div className="text-4xl font-light tracking-tighter text-[#17332A] dark:text-[#F3F1EA]">Certified<span className="text-sm align-top ml-1 font-bold bg-[#85D334] text-[#17332A] px-1.5 py-0.5 rounded-sm">CA</span></div>
+                <div className="text-4xl font-light tracking-tighter text-[#17332A] dark:text-[#F3F1EA]">FCA</div>
                 <div className="text-[10px] tracking-widest uppercase text-[#17332A]/55 dark:text-[#F3F1EA]/60 font-bold">{t('professional')}</div>
               </div>
               <div className="space-y-1 border-l border-[#17332A]/15 dark:border-[#F3F1EA]/15 pl-10">

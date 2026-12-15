@@ -1,6 +1,37 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Target, Shield, Zap, Award, BookOpen, Scale, Users, Laptop, Building2 } from 'lucide-react';
+import {
+  Target,
+  Shield,
+  Zap,
+  Award,
+  BookOpen,
+  Scale,
+  Users,
+  Laptop,
+  FlaskConical,
+  ShoppingCart,
+  Cpu,
+  Landmark,
+  Package,
+  Utensils,
+  HeartPulse,
+  Hotel,
+  Layers,
+  Gem,
+  Truck,
+  Factory,
+  Tv,
+  HandHeart,
+  Pill,
+  Home,
+  Sun,
+  Store,
+  Wrench,
+  Monitor,
+  ArrowLeftRight,
+  Plane,
+} from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 
 export default function About() {
@@ -32,7 +63,7 @@ export default function About() {
   const knowledgePillars = [
     {
       icon: <BookOpen className="w-5 h-5" />,
-      title: language === 'en' ? 'ICAI CPE & Taxmann Seminars' : 'ICAI CPE एवं टैक्समैन सेमिनार',
+      title: language === 'en' ? 'Seminars & CPE Programs' : 'सेमिनार एवं CPE कार्यक्रम',
       description:
         language === 'en'
           ? 'Active participation in ICAI Continuing Professional Education (CPE) programs, Taxmann Seminars, and regional branch study circles.'
@@ -40,7 +71,7 @@ export default function About() {
     },
     {
       icon: <Scale className="w-5 h-5" />,
-      title: language === 'en' ? 'Journals, Magazines & Daily Updates' : 'जर्नल्स, पत्रिकाएं एवं दैनिक अपडेट्स',
+      title: language === 'en' ? 'Publications & Daily Bulletins' : 'पत्रिकाएं एवं दैनिक बुलेटिन',
       description:
         language === 'en'
           ? 'Regular updates through professional journals, tax magazines, daily association bulletins, and systematic tracking of CBDT, CBIC, ITAT & GSTAT rulings.'
@@ -48,7 +79,7 @@ export default function About() {
     },
     {
       icon: <Users className="w-5 h-5" />,
-      title: language === 'en' ? 'In-House Knowledge Sharing' : 'आंतरिक ज्ञान-साझाकरण सत्र',
+      title: language === 'en' ? 'Team Technical Briefings' : 'टीम तकनीकी चर्चाएं',
       description:
         language === 'en'
           ? 'Periodic internal technical discussions and case-study briefings with team members and articleship trainees to maintain uniform compliance standards.'
@@ -56,7 +87,7 @@ export default function About() {
     },
     {
       icon: <Laptop className="w-5 h-5" />,
-      title: language === 'en' ? 'Updated Standards & Digital Tools' : 'अद्यतन मानक एवं डिजिटल उपकरण',
+      title: language === 'en' ? 'Standards & Compliance Systems' : 'मानक एवं अनुपालन प्रणालियां',
       description:
         language === 'en'
           ? 'Continuous alignment with revised Accounting & Auditing Standards, e-filing utilities, and structured digital documentation workflows.'
@@ -65,27 +96,29 @@ export default function About() {
   ];
 
   const industriesServed = [
-    'Chemicals & Dyes',
-    'E-Commerce',
-    'Electronic Goods',
-    'Financial Institutions',
-    'FMCG & Consumer Products',
-    'Food Processing',
-    'Healthcare',
-    'Hotels & Hospitality',
-    'Industrial Plastics & Polymers',
-    'Jewellers, Gems & Jewellery',
-    'Logistics & Supply Chain',
-    'Manufacturing',
-    'Media, Entertainment & Broadcasting',
-    'Pharmaceuticals & Life Sciences',
-    'Power Generation',
-    'Real Estate',
-    'Renewable Energy (Solar & Wind)',
-    'Retail',
-    'Steel & Metals',
-    'Technology & IT Services',
-    'Travel & Tourism',
+    { name: 'Chemicals & Dyes', icon: <FlaskConical className="w-4 h-4" /> },
+    { name: 'E-Commerce', icon: <ShoppingCart className="w-4 h-4" /> },
+    { name: 'Electronic Goods', icon: <Cpu className="w-4 h-4" /> },
+    { name: 'Financial Institutions', icon: <Landmark className="w-4 h-4" /> },
+    { name: 'FMCG & Consumer Products', icon: <Package className="w-4 h-4" /> },
+    { name: 'Food Processing', icon: <Utensils className="w-4 h-4" /> },
+    { name: 'Healthcare', icon: <HeartPulse className="w-4 h-4" /> },
+    { name: 'Hotels & Hospitality', icon: <Hotel className="w-4 h-4" /> },
+    { name: 'Industrial Plastics & Polymers', icon: <Layers className="w-4 h-4" /> },
+    { name: 'Jewellers, Gems & Jewellery', icon: <Gem className="w-4 h-4" /> },
+    { name: 'Logistics & Supply Chain', icon: <Truck className="w-4 h-4" /> },
+    { name: 'Manufacturing', icon: <Factory className="w-4 h-4" /> },
+    { name: 'Media, Entertainment & Broadcasting', icon: <Tv className="w-4 h-4" /> },
+    { name: 'Non-Profit Organizations', icon: <HandHeart className="w-4 h-4" /> },
+    { name: 'Pharmaceuticals & Life Sciences', icon: <Pill className="w-4 h-4" /> },
+    { name: 'Power Generation', icon: <Zap className="w-4 h-4" /> },
+    { name: 'Real Estate', icon: <Home className="w-4 h-4" /> },
+    { name: 'Renewable Energy (Solar & Wind)', icon: <Sun className="w-4 h-4" /> },
+    { name: 'Retail', icon: <Store className="w-4 h-4" /> },
+    { name: 'Steel & Metals', icon: <Wrench className="w-4 h-4" /> },
+    { name: 'Technology & IT Services', icon: <Monitor className="w-4 h-4" /> },
+    { name: 'Trading', icon: <ArrowLeftRight className="w-4 h-4" /> },
+    { name: 'Travel & Tourism', icon: <Plane className="w-4 h-4" /> },
   ];
 
   const leftVariants = {
@@ -253,15 +286,15 @@ export default function About() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {industriesServed.map((industry) => (
               <motion.div
-                key={industry}
+                key={industry.name}
                 variants={cardVariants}
                 className="flex items-center gap-3.5 px-5 py-4 rounded-lg bg-[#E9E6DC]/60 dark:bg-[#0F231D] border border-[#17332A]/15 dark:border-[#F3F1EA]/15 hover:border-[#85D334] transition-colors duration-200"
               >
                 <div className="w-8 h-8 rounded-md bg-[#17332A] dark:bg-[#85D334]/15 text-[#85D334] flex items-center justify-center shrink-0">
-                  <Building2 className="w-4 h-4" />
+                  {industry.icon}
                 </div>
                 <span className="text-sm font-semibold text-[#17332A] dark:text-[#F3F1EA]">
-                  {industry}
+                  {industry.name}
                 </span>
               </motion.div>
             ))}

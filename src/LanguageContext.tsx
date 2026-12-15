@@ -84,7 +84,7 @@ const translations: Record<Language, Record<string, string>> = {
     heroSubheadline: 'Accounting, taxation, auditing, and advisory services structured for businesses and individuals.',
     scheduleConsultation: 'Schedule a Consultation',
     exploreServices: 'Explore Services',
-    professional: 'Professional',
+    professional: 'Fellow Chartered Accountant',
     experienceYears: 'Of Experience',
     clientSatisfaction: 'Client Satisfaction',
 
@@ -147,7 +147,7 @@ const translations: Record<Language, Record<string, string>> = {
     heroSubheadline: 'व्यवसायों और व्यक्तियों के लिए व्यवस्थित लेखांकन, कराधान, ऑडिट और सलाहकार सेवाएं।',
     scheduleConsultation: 'परामर्श का समय लें',
     exploreServices: 'हमारी सेवाएं देखें',
-    professional: 'पेशेवर सीए',
+    professional: 'फ़ेलो चार्टर्ड अकाउंटेंट',
     experienceYears: 'वर्षों का अनुभव',
     clientSatisfaction: 'ग्राहक संतुष्टि दर',
 
