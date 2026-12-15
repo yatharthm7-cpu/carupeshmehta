@@ -31,6 +31,8 @@ import {
   Monitor,
   ArrowLeftRight,
   Plane,
+  Briefcase,
+  BellRing,
 } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 
@@ -63,11 +65,11 @@ export default function About() {
   const knowledgePillars = [
     {
       icon: <BookOpen className="w-5 h-5" />,
-      title: language === 'en' ? 'Seminars & CPE Programs' : 'सेमिनार एवं CPE कार्यक्रम',
+      title: language === 'en' ? 'Seminars & Taxmann Resources' : 'सेमिनार एवं टैक्समैन संसाधन',
       description:
         language === 'en'
-          ? 'Active participation in ICAI Continuing Professional Education (CPE) programs, Taxmann Seminars, and regional branch study circles.'
-          : 'ICAI सतत व्यावसायिक शिक्षा (CPE) कार्यक्रमों, टैक्समैन सेमिनार और क्षेत्रीय शाखा अध्ययन मंडलों में नियमित भागीदारी।',
+          ? 'We regularly attend professional seminars and follow trusted Taxmann resources for the latest updates on laws, amendments, and case developments. This ongoing learning helps us bring up-to-date knowledge and practical skills to every engagement, so you can count on advice that reflects current rules and practice.'
+          : 'हम कानूनों, संशोधनों और नवीनतम निर्णयों के अपडेट के लिए नियमित रूप से व्यावसायिक सेमिनारों में भाग लेते हैं और विश्वसनीय टैक्समैन संसाधनों का पालन करते हैं, ताकि आपको वर्तमान नियमों के अनुरूप व्यावहारिक मार्गदर्शन मिल सके।',
     },
     {
       icon: <Scale className="w-5 h-5" />,
@@ -78,20 +80,20 @@ export default function About() {
           : 'व्यावसायिक जर्नल्स, कर पत्रिकाओं, संघों के दैनिक तकनीकी अपडेट्स और CBDT, CBIC, ITAT व GSTAT निर्णयों का नियमित अध्ययन।',
     },
     {
-      icon: <Users className="w-5 h-5" />,
-      title: language === 'en' ? 'Team Technical Briefings' : 'टीम तकनीकी चर्चाएं',
+      icon: <Laptop className="w-5 h-5" />,
+      title: language === 'en' ? 'Specialised Compliance Software' : 'विशेष अनुपालन सॉफ्टवेयर',
       description:
         language === 'en'
-          ? 'Periodic internal technical discussions and case-study briefings with team members and articleship trainees to maintain uniform compliance standards.'
-          : 'समान अनुपालन मानकों को बनाए रखने के लिए टीम के सदस्यों और आर्टिकलशिप प्रशिक्षुओं के साथ नियमित आंतरिक तकनीकी चर्चाएं।',
+          ? 'We use specialised software for regulatory and statutory compliance and filings, so your returns and submissions are accurate and on time.'
+          : 'हम नियामक और वैधानिक अनुपालन तथा फाइलिंग के लिए विशेष सॉफ्टवेयर का उपयोग करते हैं, जिससे आपके रिटर्न और सबमिशन सटीक और समय पर हों।',
     },
     {
-      icon: <Laptop className="w-5 h-5" />,
-      title: language === 'en' ? 'Standards & Compliance Systems' : 'मानक एवं अनुपालन प्रणालियां',
+      icon: <BellRing className="w-5 h-5" />,
+      title: language === 'en' ? 'AI-Based Notice Tracking' : 'AI-आधारित नोटिस ट्रैकिंग',
       description:
         language === 'en'
-          ? 'Continuous alignment with revised Accounting & Auditing Standards, e-filing utilities, and structured digital documentation workflows.'
-          : 'संशोधित लेखांकन एवं ऑडिटिंग मानकों, ई-फाइलिंग उपयोगिताओं और व्यवस्थित डिजिटल दस्तावेज़ीकरण प्रक्रियाओं का निरंतर अद्यतन।',
+          ? 'Our AI-based tools also fetch notices and communications from government departments automatically. This means we catch them early and reply on time, even if you were never aware a notice had arrived. You stay protected from avoidable non-compliance, and nothing slips through the cracks.'
+          : 'हमारे AI-आधारित टूल सरकारी विभागों से आने वाले नोटिस और संचार को स्वचालित रूप से प्राप्त कर लेते हैं, जिससे हम उन्हें समय रहते देख सकें और समय पर उत्तर देकर आपको अनावश्यक गैर-अनुपालन से सुरक्षित रख सकें।',
     },
   ];
 
@@ -115,6 +117,7 @@ export default function About() {
     { name: 'Real Estate', icon: <Home className="w-4 h-4" /> },
     { name: 'Renewable Energy (Solar & Wind)', icon: <Sun className="w-4 h-4" /> },
     { name: 'Retail', icon: <Store className="w-4 h-4" /> },
+    { name: 'Services', icon: <Briefcase className="w-4 h-4" /> },
     { name: 'Steel & Metals', icon: <Wrench className="w-4 h-4" /> },
     { name: 'Technology & IT Services', icon: <Monitor className="w-4 h-4" /> },
     { name: 'Trading', icon: <ArrowLeftRight className="w-4 h-4" /> },
