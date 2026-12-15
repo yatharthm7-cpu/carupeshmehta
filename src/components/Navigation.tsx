@@ -47,23 +47,33 @@ export default function Navigation({ onOpenConsultation }: NavigationProps) {
   ];
 
   return (
-    <header className={`fixed top-0 w-full z-50 transition-all duration-300 ${isScrolled ? 'bg-[#F3F1EA]/95 dark:bg-[#17332A]/95 backdrop-blur-md shadow-sm py-4 border-b border-[#17332A]/10 dark:border-[#F3F1EA]/10' : 'bg-[#F3F1EA] dark:bg-[#17332A] py-6 border-b border-[#17332A]/10 dark:border-[#F3F1EA]/10'}`}>
+    <header className={`fixed top-0 w-full z-50 transition-all duration-300 ${isScrolled ? 'bg-[#F3F1EA]/95 dark:bg-[#17332A]/95 backdrop-blur-md shadow-sm py-2.5 border-b border-[#17332A]/10 dark:border-[#F3F1EA]/10' : 'bg-[#F3F1EA] dark:bg-[#17332A] py-3.5 border-b border-[#17332A]/10 dark:border-[#F3F1EA]/10'}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center gap-4">
-        <a href="#" className="flex items-center group flex-shrink-0 dark:bg-[#F3F1EA] dark:px-2.5 dark:py-1 dark:rounded-sm transition-colors">
-          <img 
-            src="/RM&A Logo.png" 
-            alt="RM&A - Reliable Methodical Accountable" 
-            className="h-10 xl:h-12 w-auto object-contain"
-          />
+        <a href="#home" className="flex items-center gap-3 sm:gap-3.5 group flex-shrink-0">
+          <div className="bg-[#F3F1EA] px-2 py-1 rounded-md border border-[#17332A]/12 dark:border-[#85D334]/35 shadow-sm group-hover:border-[#85D334] group-hover:shadow-md transition-all duration-300">
+            <img 
+              src="/RM&A Logo.png" 
+              alt="RM&A - Reliable Methodical Accountable" 
+              className={`${isScrolled ? 'h-12 sm:h-14' : 'h-14 sm:h-16'} w-auto object-contain transition-all duration-300 group-hover:scale-[1.03]`}
+            />
+          </div>
+          <div className="hidden sm:flex flex-col border-l-2 border-[#85D334] pl-3">
+            <span className="text-sm lg:text-[15px] font-black tracking-tight uppercase text-[#17332A] dark:text-[#F3F1EA] leading-tight">
+              Rupesh Mehta &amp; Associates
+            </span>
+            <span className="text-[9px] lg:text-[10px] font-bold tracking-[0.22em] uppercase text-[#17332A]/65 dark:text-[#85D334] mt-0.5">
+              Chartered Accountants
+            </span>
+          </div>
         </a>
 
         {/* Desktop Nav */}
-        <nav className="hidden xl:flex gap-4 2xl:gap-6 items-center">
+        <nav className="hidden xl:flex gap-5 2xl:gap-6 items-center">
           {navLinks.map((link) => (
             <a 
               key={link.name} 
               href={link.href}
-              className="text-[11px] font-semibold tracking-wider uppercase text-[#17332A]/70 hover:text-[#17332A] dark:text-[#F3F1EA]/75 dark:hover:text-[#85D334] transition-colors whitespace-nowrap"
+              className="text-xs font-bold tracking-wider uppercase text-[#17332A]/75 hover:text-[#17332A] dark:text-[#F3F1EA]/80 dark:hover:text-[#85D334] transition-colors whitespace-nowrap"
             >
               {link.name}
             </a>
