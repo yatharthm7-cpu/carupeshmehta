@@ -46,6 +46,82 @@ export const scheduleSchema = z.object({
   website: z.string().max(200).optional(), // Honeypot field
 });
 
+export const ALLOWED_RESUME_MIMES = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+] as const;
+
+export const MAX_RESUME_BYTES = 2 * 1024 * 1024; // 2 MB
+
+export function isFutureDateString(dateStr: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  return dateStr > todayStr;
+}
+
+export function sanitizeFilename(name: string): string {
+  return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
+}
+
+export const articleshipSchema = z
+  .object({
+    fullName: z.string().trim().min(2, 'Full name is required').max(100, 'Full name is too long'),
+    phone: z.string().trim().regex(/^\d{10}$/, 'Phone number must be exactly 10 digits'),
+    address: z.string().trim().min(5, 'Address is required').max(400, 'Address is too long'),
+    email: z
+      .string()
+      .trim()
+      .email('Please enter a valid email address (e.g. name@gmail.com)')
+      .regex(/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/, 'Please enter a valid email address with domain')
+      .max(160, 'Email is too long'),
+    collegeName: z.string().trim().min(2, 'College / University name is required').max(160, 'College name is too long'),
+    academicStatus: z.string().trim().min(2, 'Current academic status is required').max(120, 'Academic status is too long'),
+    areasOfInterest: z
+      .array(z.string().trim().min(1).max(80))
+      .min(1, 'Please select at least one Area of Interest')
+      .max(10, 'Too many areas selected'),
+    otherInterest: z.string().trim().max(120, 'Other interest is too long').optional().or(z.literal('')),
+    careerVision5to15: z
+      .string()
+      .trim()
+      .min(10, 'Please write at least 10 characters for your 5-15 year career vision')
+      .max(2000, 'Response is too long'),
+    careerVision15to20: z
+      .string()
+      .trim()
+      .min(10, 'Please write at least 10 characters for your 15-20 year vision')
+      .max(2000, 'Response is too long'),
+    preferredJoiningDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Please select a valid joining date')
+      .refine((val) => isFutureDateString(val), 'Preferred joining date must be a future date'),
+    resumeFileName: z
+      .string()
+      .trim()
+      .min(3, 'Resume / CV file is required')
+      .max(160, 'Filename is too long')
+      .refine((val) => /\.(pdf|doc|docx)$/i.test(val), 'Resume must be a PDF, DOC, or DOCX file'),
+    resumeMimeType: z.enum(ALLOWED_RESUME_MIMES, {
+      error: 'Resume must be a PDF, DOC, or DOCX file',
+    }),
+    resumeBase64: z
+      .string()
+      .min(20, 'Resume / CV file is required')
+      .max(3_000_000, 'Resume file must be 2 MB or smaller')
+      .regex(/^[A-Za-z0-9+/=]+$/, 'Invalid resume file encoding'),
+    website: z.string().max(200).optional(), // Honeypot field
+  })
+  .refine(
+    (data) => !data.areasOfInterest.includes('Other') || (data.otherInterest && data.otherInterest.trim().length >= 2),
+    {
+      message: 'Please specify your "Other" area of interest',
+      path: ['otherInterest'],
+    }
+  );
+
 /**
  * Standard production security headers.
  */

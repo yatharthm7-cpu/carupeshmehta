@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Award, GraduationCap, ArrowRight, CheckCircle2 } from 'lucide-react';
+import ArticleshipModal from './ArticleshipModal';
 
 export default function Articleship() {
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const points = [
     "Practical exposure to Direct and Indirect Taxation (Income Tax & GST)",
     "Hands-on training in Statutory Audits, Tax Audits, and Internal Audits",
@@ -95,19 +97,20 @@ export default function Articleship() {
                 Take the first step toward becoming a stellar Chartered Accountant. Submit your details through our secure application portal.
               </p>
               
-              <a 
-                href="https://forms.gle/fMfg5gS1yQnL6YrD8"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex justify-center items-center w-full gap-3 bg-[#85D334] hover:bg-[#74BE29] text-[#17332A] px-8 py-5 text-xs tracking-[0.2em] font-black uppercase transition-all duration-300 hover:scale-[1.02] shadow-lg shadow-[#85D334]/20 active:scale-95 rounded-sm"
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(true)}
+                className="inline-flex justify-center items-center w-full gap-3 bg-[#85D334] hover:bg-[#74BE29] text-[#17332A] px-8 py-5 text-xs tracking-[0.2em] font-black uppercase transition-all duration-300 hover:scale-[1.02] shadow-lg shadow-[#85D334]/20 active:scale-95 rounded-sm cursor-pointer"
               >
                 Launch Application Form <ArrowRight size={16} />
-              </a>
+              </button>
             </div>
           </motion.div>
 
         </div>
       </div>
+
+      <ArticleshipModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
     </section>
   );
 }

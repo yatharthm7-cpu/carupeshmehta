@@ -5,8 +5,10 @@ import dotenv from 'dotenv';
 import {
   contactSchema,
   scheduleSchema,
+  articleshipSchema,
   sanitizeHeader,
   sanitizeText,
+  sanitizeFilename,
   SECURITY_HEADERS,
   PRODUCTION_CSP,
   createRateLimiter,
@@ -36,8 +38,9 @@ async function startServer() {
     next();
   });
 
-  // Strict JSON payload size cap to mitigate DoS
-  app.use(express.json({ limit: '16kb', strict: true }));
+  // Strict JSON payload size cap to mitigate DoS (articleship route uses its own 4mb cap for 2MB base64 resume)
+  const smallJsonParser = express.json({ limit: '16kb', strict: true });
+  const articleshipJsonParser = express.json({ limit: '4mb', strict: true });
 
   // Origin check + sliding-window rate limiting for API write endpoints
   const checkApiRateLimit = createRateLimiter({
@@ -75,7 +78,7 @@ async function startServer() {
     res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
   });
 
-  app.post('/api/contact', guardApiPost, async (req: Request, res: Response) => {
+  app.post('/api/contact', smallJsonParser, guardApiPost, async (req: Request, res: Response) => {
     try {
       const parsed = contactSchema.safeParse(req.body);
       if (!parsed.success) {
@@ -116,7 +119,7 @@ async function startServer() {
     }
   });
 
-  app.post('/api/schedule', guardApiPost, async (req: Request, res: Response) => {
+  app.post('/api/schedule', smallJsonParser, guardApiPost, async (req: Request, res: Response) => {
     try {
       const parsed = scheduleSchema.safeParse(req.body);
       if (!parsed.success) {
@@ -163,6 +166,73 @@ async function startServer() {
     } catch (error) {
       console.error('Error in /api/schedule:', error instanceof Error ? error.message : 'Unknown error');
       return res.status(500).json({ error: 'Unable to process request right now' });
+    }
+  });
+
+  app.post('/api/articleship', articleshipJsonParser, guardApiPost, async (req: Request, res: Response) => {
+    try {
+      const parsed = articleshipSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({
+          error: 'Invalid application details',
+          details: parsed.error.issues.map((i) => i.message),
+        });
+      }
+
+      const data = parsed.data;
+      if (data.website && data.website.trim().length > 0) {
+        return res.status(200).json({ success: true });
+      }
+
+      const safeName = sanitizeHeader(data.fullName);
+      const safeEmail = sanitizeHeader(data.email);
+      const safePhone = sanitizeHeader(data.phone);
+      const safeCollege = sanitizeHeader(data.collegeName);
+      const safeStatus = sanitizeHeader(data.academicStatus);
+      const safeJoining = sanitizeHeader(data.preferredJoiningDate);
+      const safeFilename = sanitizeFilename(data.resumeFileName);
+      const areas = data.areasOfInterest
+        .map((area) => (area === 'Other' && data.otherInterest ? `Other: ${sanitizeHeader(data.otherInterest)}` : sanitizeHeader(area)))
+        .join(', ');
+
+      if (transporter) {
+        await transporter.sendMail({
+          from: `"Articleship Application" <${process.env.SMTP_USER}>`,
+          to: FIRM_EMAIL,
+          replyTo: safeEmail,
+          subject: `New Articleship Application: ${safeName}`,
+          text: [
+            `Full Name: ${safeName}`,
+            `Phone Number: ${safePhone}`,
+            `Email: ${safeEmail}`,
+            `Address: ${sanitizeText(data.address)}`,
+            `College / University: ${safeCollege}`,
+            `Current Academic Status: ${safeStatus}`,
+            `Areas of Interest: ${areas}`,
+            `Preferred Joining Date: ${safeJoining}`,
+            '',
+            `Where do you see yourself in the professional career after 5-15 years?`,
+            sanitizeText(data.careerVision5to15),
+            '',
+            `Where do you see yourself after 15-20 years?`,
+            sanitizeText(data.careerVision15to20),
+          ].join('\n'),
+          attachments: [
+            {
+              filename: safeFilename,
+              content: Buffer.from(data.resumeBase64, 'base64'),
+              contentType: data.resumeMimeType,
+            },
+          ],
+        });
+      } else {
+        console.info(`[Fallback Articleship] Received application from ${safeName} (${safeFilename})`);
+      }
+
+      return res.status(200).json({ success: true });
+    } catch (error) {
+      console.error('Error in /api/articleship:', error instanceof Error ? error.message : 'Unknown error');
+      return res.status(500).json({ error: 'Unable to process application right now' });
     }
   });
 
