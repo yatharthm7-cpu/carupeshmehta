@@ -50,7 +50,16 @@ function AppShell() {
         return <Contact />;
       case '/':
       default:
-        return <Hero onOpenConsultation={() => setIsConsultationOpen(true)} />;
+        return (
+          <div className="divide-y divide-[#17332A]/12 dark:divide-[#F3F1EA]/12">
+            <Hero onOpenConsultation={() => setIsConsultationOpen(true)} />
+            <About />
+            <Services onOpenConsultation={() => setIsConsultationOpen(true)} />
+            <Articleship />
+            <FAQ />
+            <Contact />
+          </div>
+        );
     }
   };
 

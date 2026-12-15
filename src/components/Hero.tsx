@@ -110,33 +110,6 @@ export default function Hero({ onOpenConsultation }: HeroProps) {
             </div>
           </motion.div>
         </div>
-
-        {/* Quick Page Navigation Cards on Home */}
-        <div className="mt-20 pt-12 border-t border-[#17332A]/15 dark:border-[#F3F1EA]/15 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {[
-            { to: '/about' as const, title: t('about'), desc: 'Firm profile & 28+ years legacy' },
-            { to: '/services' as const, title: t('services'), desc: 'Taxation, GSTAT, Audit & Setup' },
-            { to: '/articleship' as const, title: t('articleship'), desc: 'Apply for CA articleship' },
-            { to: '/faq' as const, title: t('faq'), desc: 'Common compliance answers' },
-            { to: '/contact' as const, title: t('contact'), desc: 'Office address, phone & map' },
-          ].map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              className="group p-5 rounded-lg bg-[#E9E6DC]/65 dark:bg-[#0F231D] border border-[#17332A]/12 dark:border-[#F3F1EA]/12 hover:border-[#85D334] hover:bg-[#17332A] dark:hover:bg-[#21473B] transition-all duration-300 flex flex-col justify-between"
-            >
-              <div>
-                <h3 className="text-xs font-black uppercase tracking-[0.18em] text-[#17332A] dark:text-[#F3F1EA] group-hover:text-[#85D334] transition-colors flex items-center justify-between">
-                  <span>{item.title}</span>
-                  <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                </h3>
-                <p className="text-xs text-[#17332A]/65 dark:text-[#F3F1EA]/65 group-hover:text-[#F3F1EA]/80 mt-2 leading-relaxed">
-                  {item.desc}
-                </p>
-              </div>
-            </Link>
-          ))}
-        </div>
       </div>
     </section>
   );
