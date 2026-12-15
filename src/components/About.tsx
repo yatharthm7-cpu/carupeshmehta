@@ -32,19 +32,19 @@ export default function About() {
   const knowledgePillars = [
     {
       icon: <BookOpen className="w-5 h-5" />,
-      title: language === 'en' ? 'ICAI CPE, Taxmann & CAAA Seminars' : 'ICAI CPE, टैक्समैन एवं CAAA सेमिनार',
+      title: language === 'en' ? 'ICAI CPE & Taxmann Seminars' : 'ICAI CPE एवं टैक्समैन सेमिनार',
       description:
         language === 'en'
-          ? 'Active participation in ICAI Continuing Professional Education (CPE) programs, Taxmann Seminars, CAAA technical sessions, and regional branch study circles.'
-          : 'ICAI सतत व्यावसायिक शिक्षा (CPE) कार्यक्रमों, टैक्समैन सेमिनार, CAAA तकनीकी सत्रों और क्षेत्रीय शाखा अध्ययन मंडलों में नियमित भागीदारी।',
+          ? 'Active participation in ICAI Continuing Professional Education (CPE) programs, Taxmann Seminars, and regional branch study circles.'
+          : 'ICAI सतत व्यावसायिक शिक्षा (CPE) कार्यक्रमों, टैक्समैन सेमिनार और क्षेत्रीय शाखा अध्ययन मंडलों में नियमित भागीदारी।',
     },
     {
       icon: <Scale className="w-5 h-5" />,
       title: language === 'en' ? 'Journals, Magazines & Daily Updates' : 'जर्नल्स, पत्रिकाएं एवं दैनिक अपडेट्स',
       description:
         language === 'en'
-          ? 'Continuous updates through professional journals, tax magazines, daily bulletins from CITC, BCAS, AIFTP & CAAA, and systematic tracking of CBDT, CBIC, ITAT & GSTAT rulings.'
-          : 'CITC, BCAS, AIFTP एवं CAAA के जर्नल्स, कर पत्रिकाओं, दैनिक तकनीकी अपडेट्स और CBDT, CBIC, ITAT व GSTAT निर्णयों का नियमित अध्ययन।',
+          ? 'Regular updates through professional journals, tax magazines, daily association bulletins, and systematic tracking of CBDT, CBIC, ITAT & GSTAT rulings.'
+          : 'व्यावसायिक जर्नल्स, कर पत्रिकाओं, संघों के दैनिक तकनीकी अपडेट्स और CBDT, CBIC, ITAT व GSTAT निर्णयों का नियमित अध्ययन।',
     },
     {
       icon: <Users className="w-5 h-5" />,
@@ -172,8 +172,8 @@ export default function About() {
               className="text-sm md:text-base text-[#17332A]/75 dark:text-[#F3F1EA]/75 leading-relaxed"
             >
               {language === 'en'
-                ? 'Taxation laws, accounting standards, and regulatory procedures evolve continuously. We are lifetime members of The Chamber of Income Tax Consultants Society (CITC), Bombay Chartered Accountants’ Society (BCAS), All India Federation of Tax Practitioners (AIFTP), and Chartered Accountants Association, Ahmedabad (CAAA), updating ourselves regularly through their journals, tax magazines, and daily technical bulletins.'
-                : 'कर कानून, लेखांकन मानक और नियामक प्रक्रियाएं लगातार बदलती रहती हैं। हम The Chamber of Income Tax Consultants Society (CITC), Bombay Chartered Accountants’ Society (BCAS), All India Federation of Tax Practitioners (AIFTP), और Chartered Accountants Association, Ahmedabad (CAAA) के आजीवन सदस्य हैं, और इनके जर्नल्स, पत्रिकाओं व दैनिक तकनीकी अपडेट्स से निरंतर अद्यतन रहते हैं।'}
+                ? 'Taxation laws, accounting standards, and regulatory procedures evolve continuously. We are lifetime members of The Chamber of Income Tax Consultants Society (CITC), Bombay Chartered Accountants’ Society (BCAS), All India Federation of Tax Practitioners (AIFTP), and Chartered Accountants Association, Ahmedabad (CAAA).'
+                : 'कर कानून, लेखांकन मानक और नियामक प्रक्रियाएं लगातार बदलती रहती हैं। हम The Chamber of Income Tax Consultants Society (CITC), Bombay Chartered Accountants’ Society (BCAS), All India Federation of Tax Practitioners (AIFTP), और Chartered Accountants Association, Ahmedabad (CAAA) के आजीवन सदस्य हैं।'}
             </motion.p>
           </div>
 
