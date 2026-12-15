@@ -31,6 +31,9 @@ export default function AdminPanel() {
   const [adminConfigured, setAdminConfigured] = useState(true);
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('');
+  const [otpStep, setOtpStep] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpNotice, setOtpNotice] = useState('');
   const [authError, setAuthError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
 
@@ -101,23 +104,64 @@ export default function AdminPanel() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
+    setOtpNotice('');
     setLoggingIn(true);
     try {
       const res = await fetch('/api/admin-auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify({ username: username.trim(), password }),
+        body: JSON.stringify({ step: 'login', username: username.trim(), password }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setAuthError(data.error || 'Login failed. Please check your credentials.');
         return;
       }
+      if (data.otpRequired) {
+        setOtpStep(true);
+        setOtpCode('');
+        setPassword('');
+        setOtpNotice(
+          data.message || 'A 6-digit verification code has been sent to admin@carupeshmehta.com (valid for 5 minutes).'
+        );
+        return;
+      }
       setAuthenticated(true);
       setPassword('');
     } catch {
       setAuthError('Network error while signing in.');
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      setAuthError('Please enter the 6-digit verification code from your email.');
+      return;
+    }
+    setLoggingIn(true);
+    try {
+      const res = await fetch('/api/admin-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ step: 'verify', otp: otpCode.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAuthError(data.error || 'Invalid or expired verification code.');
+        return;
+      }
+      setAuthenticated(true);
+      setOtpStep(false);
+      setOtpCode('');
+      setOtpNotice('');
+    } catch {
+      setAuthError('Network error while verifying code.');
     } finally {
       setLoggingIn(false);
     }
@@ -210,44 +254,88 @@ export default function AdminPanel() {
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label htmlFor="admin-user" className={labelCls}>Username</label>
-              <input
-                id="admin-user"
-                type="text"
-                required
-                autoComplete="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label htmlFor="admin-pass" className={labelCls}>Password</label>
-              <input
-                id="admin-pass"
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter admin password"
-                className={inputCls}
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loggingIn}
-              className="w-full py-3.5 bg-[#17332A] hover:bg-[#85D334] text-[#F3F1EA] hover:text-[#17332A] dark:bg-[#85D334] dark:hover:bg-[#74BE29] dark:text-[#17332A] text-xs tracking-[0.2em] font-black uppercase rounded-sm transition-colors cursor-pointer disabled:opacity-60"
-            >
-              {loggingIn ? 'Signing in...' : 'Sign In Securely'}
-            </button>
-          </form>
+          {otpStep ? (
+            <form onSubmit={handleVerifyOtp} className="space-y-4">
+              {otpNotice && (
+                <div className="p-3.5 rounded-sm bg-[#85D334]/20 border border-[#85D334]/50 text-xs font-mono text-[#17332A] dark:text-[#F3F1EA]">
+                  {otpNotice}
+                </div>
+              )}
+              <div>
+                <label htmlFor="admin-otp" className={labelCls}>6-Digit Email Verification Code</label>
+                <input
+                  id="admin-otp"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  required
+                  autoComplete="one-time-code"
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="Enter 6-digit OTP"
+                  className={`${inputCls} text-center text-lg tracking-[0.4em] font-mono font-bold`}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loggingIn || otpCode.length !== 6}
+                className="w-full py-3.5 bg-[#85D334] hover:bg-[#74BE29] text-[#17332A] text-xs tracking-[0.2em] font-black uppercase rounded-sm transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {loggingIn ? 'Verifying...' : 'Verify & Unlock Admin'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setOtpStep(false);
+                  setOtpCode('');
+                  setOtpNotice('');
+                  setAuthError('');
+                }}
+                className="w-full py-2 text-[10px] tracking-[0.2em] uppercase font-bold text-[#17332A]/70 dark:text-[#F3F1EA]/70 hover:text-[#17332A] dark:hover:text-[#85D334] cursor-pointer"
+              >
+                Back to Sign In
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label htmlFor="admin-user" className={labelCls}>Username</label>
+                <input
+                  id="admin-user"
+                  type="text"
+                  required
+                  autoComplete="username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label htmlFor="admin-pass" className={labelCls}>Password</label>
+                <input
+                  id="admin-pass"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter admin password"
+                  className={inputCls}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loggingIn}
+                className="w-full py-3.5 bg-[#17332A] hover:bg-[#85D334] text-[#F3F1EA] hover:text-[#17332A] dark:bg-[#85D334] dark:hover:bg-[#74BE29] dark:text-[#17332A] text-xs tracking-[0.2em] font-black uppercase rounded-sm transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {loggingIn ? 'Sending 2FA Code...' : 'Send Verification Code'}
+              </button>
+            </form>
+          )}
 
           <p className="mt-5 text-[10px] font-mono text-[#17332A]/60 dark:text-[#F3F1EA]/55 flex items-center gap-1.5">
             <ShieldCheck size={12} className="text-[#85D334] shrink-0" />
-            HttpOnly HMAC session • Rate-limited (5 attempts / 15 min)
+            Email 2FA OTP • HttpOnly HMAC session • Rate-limited (5 attempts / 15 min)
           </p>
         </div>
       </section>

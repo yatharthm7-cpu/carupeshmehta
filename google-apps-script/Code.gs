@@ -54,6 +54,10 @@ function doPost(e) {
       return handleGetSubmissions(ss);
     }
 
+    if (payload.type === 'send_admin_otp') {
+      return handleSendAdminOtp(payload, timestamp);
+    }
+
     return jsonResponse({ success: false, error: 'Unknown submission type' });
   } catch (err) {
     return jsonResponse({ success: false, error: String(err && err.message ? err.message : err) });
@@ -221,6 +225,32 @@ function handleGetSubmissions(ss) {
     consultations: readTab('Consultations'),
     articleship: readTab('Articleship Applications'),
   });
+}
+
+function handleSendAdminOtp(payload, timestamp) {
+  const otp = String(payload.otp || '').trim();
+  const user = String(payload.username || 'admin').trim();
+  if (!/^\d{6}$/.test(otp)) {
+    return jsonResponse({ success: false, error: 'Invalid OTP format' });
+  }
+
+  MailApp.sendEmail({
+    to: NOTIFY_EMAIL,
+    subject: 'Admin Portal 2FA Verification Code: ' + otp,
+    body: [
+      'Your one-time verification code for the CA Rupesh Mehta & Associates Admin Portal is:',
+      '',
+      '    ' + otp,
+      '',
+      'Account: ' + user,
+      'Requested At: ' + timestamp,
+      'Expires In: 5 minutes',
+      '',
+      'If you did not attempt to sign in to /admin, please ignore this email and change ADMIN_PASSWORD in Vercel immediately.',
+    ].join('\n'),
+  });
+
+  return jsonResponse({ success: true });
 }
 
 function getOrCreateSheet(ss, name, headers) {

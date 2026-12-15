@@ -4,8 +4,12 @@ import {
   timingSafeEqualStr,
   createSessionToken,
   getAdminSessionFromRequest,
-  setAdminSessionCookie,
   clearAdminSessionCookie,
+  generateSixDigitOtp,
+  createOtpChallengeToken,
+  verifyOtpChallengeFromRequest,
+  setOtpChallengeCookie,
+  setSessionAndClearOtpCookies,
 } from '../lib/adminAuth.js';
 
 type VercelRequest = IncomingMessage & {
@@ -19,6 +23,11 @@ type VercelResponse = ServerResponse & {
 };
 
 const checkLoginRateLimit = createRateLimiter({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  maxRequests: 5,
+});
+
+const checkOtpRateLimit = createRateLimiter({
   windowMs: 15 * 60 * 1000, // 15 minutes
   maxRequests: 5,
 });
@@ -58,7 +67,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ authenticated: false });
   }
 
-  // Login
+  // Login (Step 1: Password -> Email OTP) or Verify (Step 2: 6-digit OTP -> Session)
   if (req.method === 'POST') {
     if (!isAllowedOrigin(origin, host)) {
       return res.status(403).json({ error: 'Forbidden origin' });
@@ -71,15 +80,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
-    const clientIp = getClientIp(req);
-    const { allowed, retryAfterSeconds } = checkLoginRateLimit(`admin-login:${clientIp}`);
-    if (!allowed) {
-      res.setHeader('Retry-After', String(retryAfterSeconds));
-      return res.status(429).json({
-        error: 'Too many login attempts. Please wait 15 minutes before trying again.',
-      });
-    }
-
     let body: unknown = req.body;
     if (typeof body === 'string') {
       try {
@@ -89,7 +89,50 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
     }
 
-    const { username = 'admin', password = '' } = (body || {}) as Record<string, unknown>;
+    const { step = 'login', username = 'admin', password = '', otp = '' } = (body || {}) as Record<
+      string,
+      unknown
+    >;
+    const clientIp = getClientIp(req);
+
+    // STEP 2: Verify 6-digit Email OTP
+    if (step === 'verify') {
+      const { allowed, retryAfterSeconds } = checkOtpRateLimit(`admin-otp:${clientIp}`);
+      if (!allowed) {
+        res.setHeader('Retry-After', String(retryAfterSeconds));
+        return res.status(429).json({
+          error: 'Too many OTP verification attempts. Please wait 15 minutes.',
+        });
+      }
+
+      if (typeof otp !== 'string' || !/^\d{6}$/.test(otp.trim())) {
+        return res.status(400).json({ error: 'Please enter the 6-digit verification code.' });
+      }
+
+      const check = verifyOtpChallengeFromRequest(req, otp);
+      if (check.expired) {
+        return res.status(401).json({
+          error: 'Verification code expired (5-minute limit). Please sign in again to request a new code.',
+        });
+      }
+      if (!check.valid) {
+        return res.status(401).json({ error: 'Invalid verification code. Please try again.' });
+      }
+
+      const sessionToken = createSessionToken(check.username || 'admin');
+      setSessionAndClearOtpCookies(res, sessionToken);
+      return res.status(200).json({ authenticated: true, username: check.username || 'admin' });
+    }
+
+    // STEP 1: Verify Username & Password, then send 6-digit OTP to admin@carupeshmehta.com
+    const { allowed, retryAfterSeconds } = checkLoginRateLimit(`admin-login:${clientIp}`);
+    if (!allowed) {
+      res.setHeader('Retry-After', String(retryAfterSeconds));
+      return res.status(429).json({
+        error: 'Too many login attempts. Please wait 15 minutes before trying again.',
+      });
+    }
+
     if (typeof username !== 'string' || typeof password !== 'string' || password.length === 0) {
       return res.status(400).json({ error: 'Username and password are required.' });
     }
@@ -102,9 +145,52 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(401).json({ error: 'Invalid username or password.' });
     }
 
-    const token = createSessionToken(expectedUsername);
-    setAdminSessionCookie(res, token);
-    return res.status(200).json({ authenticated: true, username: expectedUsername });
+    const scriptUrl = process.env.GOOGLE_APPS_SCRIPT_URL?.trim();
+    const scriptSecret = process.env.GOOGLE_APPS_SCRIPT_SECRET?.trim() || '';
+    if (!scriptUrl) {
+      return res.status(503).json({
+        error: 'GOOGLE_APPS_SCRIPT_URL is required to send the 2FA Email OTP.',
+      });
+    }
+
+    const sixDigitOtp = generateSixDigitOtp();
+
+    try {
+      const response = await fetch(scriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(15_000),
+        body: JSON.stringify({
+          secret: scriptSecret,
+          type: 'send_admin_otp',
+          otp: sixDigitOtp,
+          username: expectedUsername,
+        }),
+      });
+
+      const text = await response.text();
+      const json = JSON.parse(text);
+      if (!response.ok || json?.success === false) {
+        return res.status(502).json({
+          error:
+            json?.error ||
+            'Could not send 2FA verification email. Ensure the latest Code.gs is deployed as a New Version.',
+        });
+      }
+    } catch {
+      return res.status(502).json({
+        error:
+          'Could not reach Google Apps Script to send 2FA OTP. Ensure the latest Code.gs is deployed as a New Version.',
+      });
+    }
+
+    const challengeToken = createOtpChallengeToken(expectedUsername, sixDigitOtp);
+    setOtpChallengeCookie(res, challengeToken);
+    return res.status(200).json({
+      otpRequired: true,
+      message: 'A 6-digit verification code has been emailed to admin@carupeshmehta.com (valid for 5 minutes).',
+    });
   }
 
   res.setHeader('Allow', 'GET, POST, DELETE');
