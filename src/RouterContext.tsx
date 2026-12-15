@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
-export type AppRoute = '/' | '/about' | '/services' | '/articleship' | '/faq' | '/contact';
+export type AppRoute = '/' | '/about' | '/services' | '/articleship' | '/faq' | '/contact' | '/admin';
 
-const VALID_ROUTES: AppRoute[] = ['/', '/about', '/services', '/articleship', '/faq', '/contact'];
+const VALID_ROUTES: AppRoute[] = ['/', '/about', '/services', '/articleship', '/faq', '/contact', '/admin'];
 
 function normalizePath(pathname: string): AppRoute {
   const cleaned = pathname.replace(/\/+$/, '') || '/';

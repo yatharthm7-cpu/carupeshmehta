@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
+import { useSiteContent } from '../SiteContentContext';
 import { Link } from '../RouterContext';
 
 interface HeroProps {
@@ -9,7 +10,9 @@ interface HeroProps {
 }
 
 export default function Hero({ onOpenConsultation }: HeroProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { content } = useSiteContent();
+  const h = content.hero;
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -49,13 +52,13 @@ export default function Hero({ onOpenConsultation }: HeroProps) {
           >
             <motion.div variants={itemVariants} className="text-[10px] tracking-[0.2em] uppercase font-bold text-[#F3F1EA] dark:text-[#17332A] bg-[#17332A] dark:bg-[#85D334] px-3.5 py-1.5 rounded-full w-fit mb-6 flex items-center gap-2 hover:scale-105 transition-transform duration-300">
               <span className="w-2 h-2 bg-[#85D334] dark:bg-[#17332A] rounded-full animate-ping"></span>
-              {t('acceptingClients')}
+              {language === 'en' ? h.badge : t('acceptingClients')}
             </motion.div>
             <motion.h1 variants={itemVariants} className="text-5xl sm:text-7xl lg:text-[72px] xl:text-[84px] font-black tracking-tighter uppercase text-[#17332A] dark:text-[#F3F1EA] mb-8 -ml-1 sm:-ml-2 leading-[0.95]">
-              {t('heroHeadline')}
+              {language === 'en' ? h.headline : t('heroHeadline')}
             </motion.h1>
             <motion.p variants={itemVariants} className="text-xl sm:text-2xl leading-snug font-serif italic text-[#17332A]/75 dark:text-[#F3F1EA]/80 mb-10 max-w-xl">
-              {t('heroSubheadline')}
+              {language === 'en' ? h.subheadline : t('heroSubheadline')}
             </motion.p>
             
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-4">
@@ -64,21 +67,21 @@ export default function Hero({ onOpenConsultation }: HeroProps) {
                 onClick={onOpenConsultation}
                 className="inline-flex justify-center items-center gap-2 bg-[#17332A] hover:bg-[#85D334] text-[#F3F1EA] hover:text-[#17332A] dark:bg-[#85D334] dark:hover:bg-[#74BE29] dark:text-[#17332A] px-8 py-4 text-[10px] tracking-[0.2em] font-bold uppercase transition-all duration-300 hover:scale-105 rounded-sm cursor-pointer"
               >
-                {t('scheduleConsultation')} <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                {language === 'en' ? h.primaryCta : t('scheduleConsultation')} <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
               </button>
               <Link to="/services" className="inline-flex justify-center items-center gap-2 border border-[#17332A]/35 dark:border-[#F3F1EA]/35 hover:border-[#85D334] hover:bg-[#85D334]/20 dark:hover:bg-[#85D334]/15 text-[#17332A] dark:text-[#F3F1EA] hover:text-[#17332A] dark:hover:text-[#85D334] px-8 py-4 text-[10px] tracking-[0.2em] font-bold uppercase transition-all duration-300 hover:scale-105 rounded-sm">
-                {t('exploreServices')}
+                {language === 'en' ? h.secondaryCta : t('exploreServices')}
               </Link>
             </motion.div>
 
             <motion.div variants={itemVariants} className="mt-12 flex items-center gap-10">
               <div className="space-y-1">
-                <div className="text-4xl font-light tracking-tighter text-[#17332A] dark:text-[#F3F1EA]">FCA</div>
-                <div className="text-[10px] tracking-widest uppercase text-[#17332A]/55 dark:text-[#F3F1EA]/60 font-bold">{t('professional')}</div>
+                <div className="text-4xl font-light tracking-tighter text-[#17332A] dark:text-[#F3F1EA]">{h.designation}</div>
+                <div className="text-[10px] tracking-widest uppercase text-[#17332A]/55 dark:text-[#F3F1EA]/60 font-bold">{language === 'en' ? h.designationLabel : t('professional')}</div>
               </div>
               <div className="space-y-1 border-l border-[#17332A]/15 dark:border-[#F3F1EA]/15 pl-10">
-                <div className="text-4xl font-light tracking-tighter text-[#17332A] dark:text-[#85D334]">28<span className="text-sm align-top ml-1 font-bold text-[#17332A] dark:text-[#85D334]">+ YRS</span></div>
-                <div className="text-[10px] tracking-widest uppercase text-[#17332A]/55 dark:text-[#F3F1EA]/60 font-bold">{t('experienceYears')}</div>
+                <div className="text-4xl font-light tracking-tighter text-[#17332A] dark:text-[#85D334]">{h.experienceValue}<span className="text-sm align-top ml-1 font-bold text-[#17332A] dark:text-[#85D334]">{h.experienceUnit}</span></div>
+                <div className="text-[10px] tracking-widest uppercase text-[#17332A]/55 dark:text-[#F3F1EA]/60 font-bold">{language === 'en' ? h.experienceLabel : t('experienceYears')}</div>
               </div>
             </motion.div>
           </motion.div>
@@ -104,8 +107,8 @@ export default function Hero({ onOpenConsultation }: HeroProps) {
                 transition={{ duration: 0.8, delay: 0.8, ease: "easeOut" }}
                 className="absolute -bottom-8 -left-8 bg-[#17332A] dark:bg-[#0F231D] border border-[#85D334]/40 text-[#F3F1EA] p-8 shadow-2xl"
               >
-                <p className="text-5xl font-light tracking-tighter text-[#F3F1EA]">1999</p>
-                <p className="text-[10px] tracking-[0.2em] uppercase font-bold mt-2 text-[#85D334]">Practicing Since</p>
+                <p className="text-5xl font-light tracking-tighter text-[#F3F1EA]">{h.sinceYear}</p>
+                <p className="text-[10px] tracking-[0.2em] uppercase font-bold mt-2 text-[#85D334]">{h.sinceLabel}</p>
               </motion.div>
             </div>
           </motion.div>

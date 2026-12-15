@@ -42,6 +42,14 @@ function doPost(e) {
       return handleConsultation(ss, payload, timestamp);
     }
 
+    if (payload.type === 'get_content') {
+      return handleGetContent(ss);
+    }
+
+    if (payload.type === 'save_content') {
+      return handleSaveContent(ss, payload, timestamp);
+    }
+
     return jsonResponse({ success: false, error: 'Unknown submission type' });
   } catch (err) {
     return jsonResponse({ success: false, error: String(err && err.message ? err.message : err) });
@@ -155,6 +163,29 @@ function handleConsultation(ss, data, timestamp) {
   });
 
   return jsonResponse({ success: true });
+}
+
+function handleGetContent(ss) {
+  const sheet = ss.getSheetByName('Site Content');
+  if (!sheet || sheet.getLastRow() < 2) {
+    return jsonResponse({ success: true, content: null });
+  }
+  const raw = sheet.getRange(2, 1).getValue();
+  if (!raw) {
+    return jsonResponse({ success: true, content: null });
+  }
+  try {
+    return jsonResponse({ success: true, content: JSON.parse(String(raw)) });
+  } catch (e) {
+    return jsonResponse({ success: true, content: null });
+  }
+}
+
+function handleSaveContent(ss, payload, timestamp) {
+  const sheet = getOrCreateSheet(ss, 'Site Content', ['Content JSON', 'Last Updated (IST)']);
+  sheet.getRange(2, 1).setValue(String(payload.contentJson || '{}'));
+  sheet.getRange(2, 2).setValue(timestamp);
+  return jsonResponse({ success: true, updatedAt: timestamp });
 }
 
 function getOrCreateSheet(ss, name, headers) {

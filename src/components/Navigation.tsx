@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Menu, X, Sun, Moon, Globe } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
+import { useSiteContent } from '../SiteContentContext';
 import { Link, useRouter, type AppRoute } from '../RouterContext';
 
 interface NavigationProps {
@@ -9,6 +10,7 @@ interface NavigationProps {
 
 export default function Navigation({ onOpenConsultation }: NavigationProps) {
   const { language, setLanguage, t } = useLanguage();
+  const { content } = useSiteContent();
   const { currentPath } = useRouter();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -61,10 +63,10 @@ export default function Navigation({ onOpenConsultation }: NavigationProps) {
           </div>
           <div className="hidden sm:flex flex-col border-l-2 border-[#85D334] pl-3">
             <span className="text-sm lg:text-[15px] font-black tracking-tight uppercase text-[#17332A] dark:text-[#F3F1EA] leading-tight">
-              Rupesh Mehta &amp; Associates
+              {content.brand.firmName}
             </span>
             <span className="text-[9px] lg:text-[10px] font-bold tracking-[0.22em] uppercase text-[#17332A]/65 dark:text-[#85D334] mt-0.5">
-              Chartered Accountants
+              {content.brand.subtitle}
             </span>
           </div>
         </Link>
@@ -121,7 +123,7 @@ export default function Navigation({ onOpenConsultation }: NavigationProps) {
             onClick={onOpenConsultation}
             className="bg-[#17332A] hover:bg-[#85D334] text-[#F3F1EA] hover:text-[#17332A] dark:bg-[#85D334] dark:hover:bg-[#74BE29] dark:text-[#17332A] border border-[#17332A] dark:border-[#85D334] px-4 py-2 text-[10px] tracking-[0.15em] font-bold uppercase transition-all duration-300 rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {t('bookConsultation')}
+            {language === 'en' ? content.brand.bookConsultationLabel : t('bookConsultation')}
           </button>
         </nav>
 
@@ -205,7 +207,7 @@ export default function Navigation({ onOpenConsultation }: NavigationProps) {
             }}
             className="bg-[#17332A] hover:bg-[#85D334] text-[#F3F1EA] hover:text-[#17332A] dark:bg-[#85D334] dark:hover:bg-[#74BE29] dark:text-[#17332A] text-[10px] tracking-[0.2em] font-bold uppercase text-center px-4 py-3 mt-4 rounded-sm transition-colors cursor-pointer"
           >
-            {t('bookConsultation')}
+            {language === 'en' ? content.brand.bookConsultationLabel : t('bookConsultation')}
           </button>
         </div>
       )}

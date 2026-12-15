@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, useScroll, useSpring } from 'motion/react';
 import { LanguageProvider } from './LanguageContext';
+import { SiteContentProvider } from './SiteContentContext';
 import { RouterProvider, useRouter, type AppRoute } from './RouterContext';
 import Navigation from './components/Navigation';
 import Hero from './components/Hero';
@@ -12,6 +13,7 @@ import Contact from './components/Contact';
 import Footer from './components/Footer';
 import WhatsAppWidget from './components/WhatsAppWidget';
 import ConsultationModal from './components/ConsultationModal';
+import AdminPanel from './components/AdminPanel';
 
 const PAGE_TITLES: Record<AppRoute, string> = {
   '/': 'CA Rupesh Mehta & Associates | Chartered Accountants',
@@ -20,6 +22,7 @@ const PAGE_TITLES: Record<AppRoute, string> = {
   '/articleship': 'Articleship & Internships | CA Rupesh Mehta & Associates',
   '/faq': 'FAQ | CA Rupesh Mehta & Associates',
   '/contact': 'Contact Us | CA Rupesh Mehta & Associates',
+  '/admin': 'Admin Portal | CA Rupesh Mehta & Associates',
 };
 
 function AppShell() {
@@ -48,6 +51,8 @@ function AppShell() {
         return <FAQ />;
       case '/contact':
         return <Contact />;
+      case '/admin':
+        return <AdminPanel />;
       case '/':
       default:
         return (
@@ -86,9 +91,11 @@ function AppShell() {
 export default function App() {
   return (
     <LanguageProvider>
-      <RouterProvider>
-        <AppShell />
-      </RouterProvider>
+      <SiteContentProvider>
+        <RouterProvider>
+          <AppShell />
+        </RouterProvider>
+      </SiteContentProvider>
     </LanguageProvider>
   );
 }

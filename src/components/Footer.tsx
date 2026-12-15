@@ -2,9 +2,12 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Check, Linkedin } from 'lucide-react';
 import { Link } from '../RouterContext';
+import { useSiteContent } from '../SiteContentContext';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
+  const { content } = useSiteContent();
+  const f = content.footer;
 
   return (
     <motion.footer 
@@ -17,66 +20,26 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-12 mb-20 border-b border-[#F3F1EA]/15 pb-16">
           <div className="md:col-span-5">
-            <h3 className="text-xl font-medium text-[#F3F1EA] mb-6">Services Required By The Management</h3>
+            <h3 className="text-xl font-medium text-[#F3F1EA] mb-6">{f.managementHeading}</h3>
             <ul className="space-y-4 text-sm text-[#F3F1EA]/80 font-light">
-              <li className="flex items-start">
-                <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>Formation of Organization and Business Set-up</span>
-              </li>
-              <li className="flex items-start">
-                <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>Project financing</span>
-              </li>
-              <li className="flex items-start">
-                <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>Accounting services</span>
-              </li>
-              <li className="flex items-start">
-                <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>Internal Audit</span>
-              </li>
-              <li className="flex items-start">
-                <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>GST Compliance Review</span>
-              </li>
-              <li className="flex items-start">
-                <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>Business Development Planning</span>
-              </li>
-              <li className="flex items-start">
-                <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>Consulting / advising / guidance</span>
-              </li>
+              {f.managementServices.map((item, idx) => (
+                <li key={idx} className="flex items-start">
+                  <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
+                  <span>{item}</span>
+                </li>
+              ))}
             </ul>
           </div>
           
           <div className="md:col-span-5">
-            <h3 className="text-xl font-medium text-[#F3F1EA] mb-6">Services Required Under Statutory Obligations</h3>
+            <h3 className="text-xl font-medium text-[#F3F1EA] mb-6">{f.statutoryHeading}</h3>
             <ul className="space-y-4 text-sm text-[#F3F1EA]/80 font-light">
-              <li className="flex items-start">
-                <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>Audit</span>
-              </li>
-              <li className="flex items-start">
-                <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>Income tax including international taxation and TDS</span>
-              </li>
-              <li className="flex items-start">
-                <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>GST related services</span>
-              </li>
-              <li className="flex items-start">
-                <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>Handling Scrutiny Assessments, Surveys &amp; Search Proceedings</span>
-              </li>
-              <li className="flex items-start">
-                <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>Handling Appellate Proceedings up to Tribunal (ITAT &amp; GSTAT)</span>
-              </li>
-              <li className="flex items-start">
-                <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
-                <span>Handling GSTAT Appeal Work for Central and State GST Both in various States</span>
-              </li>
+              {f.statutoryServices.map((item, idx) => (
+                <li key={idx} className="flex items-start">
+                  <Check className="text-[#85D334] w-5 h-5 mr-3 shrink-0" />
+                  <span>{item}</span>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -105,7 +68,7 @@ export default function Footer() {
               />
             </Link>
             <p className="text-[#F3F1EA]/75 font-serif italic leading-relaxed max-w-lg text-base">
-              Providing professional accounting, taxation, auditing, and business set-up services with a focus on statutory compliance, integrity, and methodical guidance.
+              {f.description}
             </p>
           </div>
           
@@ -134,11 +97,11 @@ export default function Footer() {
 
         <div className="pt-8 border-t border-[#F3F1EA]/15 space-y-4">
           <p className="text-[11px] font-mono text-[#F3F1EA]/60 leading-relaxed">
-            Disclaimer: In accordance with the ICAI Website Guidelines and the 13th Edition of the ICAI Code of Ethics (2026), this website operates on a pull-model basis for providing factual information upon user request. Exclusive Chartered Accountancy services (including statutory audit and attestation) remain strictly pull-only and are not solicited or advertised.
+            {f.disclaimer}
           </p>
           <div className="flex flex-col md:flex-row justify-between items-center gap-6">
             <p className="text-[10px] tracking-[0.2em] uppercase font-bold text-[#F3F1EA]/60">
-              &copy; {currentYear} CA Rupesh Mehta &amp; Associates. All rights reserved.
+              &copy; {currentYear} {f.copyrightName}. All rights reserved.
             </p>
             <div className="flex gap-8 text-[10px] tracking-[0.2em] uppercase font-bold text-[#F3F1EA]/60">
               <a href="#" className="hover:text-[#85D334] transition-colors">Privacy Policy</a>

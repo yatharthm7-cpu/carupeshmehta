@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Plus, Minus } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
+import { useSiteContent } from '../SiteContentContext';
 
 export default function FAQ() {
   const { language } = useLanguage();
+  const { content } = useSiteContent();
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   const faqsEn = [
@@ -53,7 +55,7 @@ export default function FAQ() {
     }
   ];
 
-  const faqs = language === 'en' ? faqsEn : faqsHi;
+  const faqs = language === 'en' ? content.faq.items : faqsHi;
 
   const toggleAccordion = (index: number) => {
     setOpenIndex(openIndex === index ? null : index);
@@ -89,14 +91,14 @@ export default function FAQ() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-16">
           <motion.div variants={itemVariants} className="lg:col-span-5">
             <h2 className="inline-block text-[10px] tracking-[0.3em] font-bold uppercase bg-[#85D334]/25 text-[#17332A] dark:bg-[#85D334]/15 dark:text-[#85D334] px-3 py-1 rounded-sm mb-4">
-              {language === 'en' ? 'Common Questions' : 'सामान्य प्रश्न'}
+              {language === 'en' ? content.faq.heading : 'सामान्य प्रश्न'}
             </h2>
             <h3 className="text-4xl md:text-6xl font-black tracking-tighter uppercase text-[#17332A] dark:text-[#F3F1EA] leading-[0.9] mb-8">
-              {language === 'en' ? 'Frequently Asked Questions' : 'अक्सर पूछे जाने वाले सवाल'}
+              {language === 'en' ? content.faq.title : 'अक्सर पूछे जाने वाले सवाल'}
             </h3>
             <p className="text-sm text-[#17332A]/70 dark:text-[#F3F1EA]/75 leading-relaxed font-mono mb-8">
               {language === 'en' 
-                ? 'Find answers to the most common questions about our taxation, auditing, and financial advisory services. If you need further clarification, please reach out to us.' 
+                ? content.faq.intro 
                 : 'कराधान, लेखापरीक्षा और वित्तीय सलाहकार सेवाओं के बारे में सबसे आम सवालों के जवाब यहाँ पाएँ। यदि आपको और जानकारी चाहिए, तो हमसे संपर्क करें।'}
             </p>
           </motion.div>

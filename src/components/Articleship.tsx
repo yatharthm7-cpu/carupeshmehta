@@ -2,15 +2,12 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Award, GraduationCap, ArrowRight, CheckCircle2 } from 'lucide-react';
 import ArticleshipModal from './ArticleshipModal';
+import { useSiteContent } from '../SiteContentContext';
 
 export default function Articleship() {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const points = [
-    "Practical exposure to Direct and Indirect Taxation (Income Tax & GST)",
-    "Hands-on training in Statutory Audits, Tax Audits, and Internal Audits",
-    "Opportunities to attend and observe Appellate representation activities",
-    "Comprehensive professional development and interactive learning environment"
-  ];
+  const { content } = useSiteContent();
+  const art = content.articleship;
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -50,25 +47,25 @@ export default function Articleship() {
           >
             <motion.div variants={itemVariants} className="inline-flex items-center gap-2 text-[10px] tracking-[0.2em] uppercase font-bold text-[#F3F1EA] dark:text-[#17332A] bg-[#17332A] dark:bg-[#85D334] px-3.5 py-1.5 mb-6 rounded-full">
               <GraduationCap size={14} className="text-[#85D334] dark:text-[#17332A] animate-bounce" />
-              Careers & Opportunities
+              {art.badge}
             </motion.div>
             
-            <motion.h2 variants={itemVariants} className="text-[10px] tracking-[0.3em] font-bold uppercase text-[#17332A]/60 dark:text-[#85D334] mb-4">Advance Your Career</motion.h2>
+            <motion.h2 variants={itemVariants} className="text-[10px] tracking-[0.3em] font-bold uppercase text-[#17332A]/60 dark:text-[#85D334] mb-4">{art.heading}</motion.h2>
             
             <motion.h3 variants={itemVariants} className="text-4xl md:text-6xl font-black tracking-tighter uppercase text-[#17332A] dark:text-[#F3F1EA] mb-8 leading-[0.9]">
-              Articleship & Internships
+              {art.title}
             </motion.h3>
             
             <motion.p variants={itemVariants} className="text-xl md:text-2xl leading-snug font-serif italic text-[#17332A]/85 dark:text-[#F3F1EA]/85 mb-8">
-              Build your practical financial and regulatory foundation within a Chartered Accountancy practice spanning 28+ years.
+              {art.lead}
             </motion.p>
             
             <motion.p variants={itemVariants} className="text-sm text-[#17332A]/70 dark:text-[#F3F1EA]/75 mb-8 leading-relaxed max-w-xl">
-              We welcome passionate individuals who are eager to absorb complex legal, auditing, tax, and consulting frameworks. Under custom and focused mentorship from our professionals, you'll acquire practical mastery across various domains of corporate finance.
+              {art.description}
             </motion.p>
             
             <motion.div variants={itemVariants} className="space-y-4 mb-10">
-              {points.map((point, index) => (
+              {art.points.map((point, index) => (
                 <div key={index} className="flex items-start">
                   <CheckCircle2 className="text-[#85D334] bg-[#17332A] dark:bg-transparent rounded-full p-0.5 w-5 h-5 mr-3 shrink-0 mt-0.5" />
                   <span className="text-sm font-sans leading-relaxed text-[#17332A]/75 dark:text-[#F3F1EA]/80">{point}</span>
@@ -90,11 +87,11 @@ export default function Articleship() {
               <Award className="w-12 h-12 text-[#85D334] mb-8 animate-pulse" />
               
               <h4 className="text-2xl font-bold uppercase tracking-wider text-[#F3F1EA] mb-4">
-                Apply for Articleship
+                {art.cardTitle}
               </h4>
               
               <p className="text-sm text-[#F3F1EA]/75 mb-8 leading-relaxed">
-                Take the first step toward becoming a stellar Chartered Accountant. Submit your details through our secure application portal.
+                {art.cardDescription}
               </p>
               
               <button
@@ -102,7 +99,7 @@ export default function Articleship() {
                 onClick={() => setIsModalOpen(true)}
                 className="inline-flex justify-center items-center w-full gap-3 bg-[#85D334] hover:bg-[#74BE29] text-[#17332A] px-8 py-5 text-xs tracking-[0.2em] font-black uppercase transition-all duration-300 hover:scale-[1.02] shadow-lg shadow-[#85D334]/20 active:scale-95 rounded-sm cursor-pointer"
               >
-                Launch Application Form <ArrowRight size={16} />
+                {art.buttonLabel} <ArrowRight size={16} />
               </button>
             </div>
           </motion.div>

@@ -2,12 +2,16 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { MapPin, Phone, Mail, Clock } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
+import { useSiteContent } from '../SiteContentContext';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 
 export default function Contact() {
   const { t, language } = useLanguage();
+  const { content } = useSiteContent();
+  const c = content.contact;
+  const telHref = `tel:${c.directLine.replace(/[^+\d]/g, '')}`;
   const [formState, setFormState] = useState({ state: 'idle' });
   const [activeTab, setActiveTab] = useState<'message' | 'schedule'>('message');
 
@@ -140,9 +144,9 @@ export default function Contact() {
             variants={itemVariants}
             className="lg:col-span-12 bg-[#17332A] dark:bg-[#0F231D] text-[#F3F1EA] p-12 xl:p-16 h-full flex flex-col items-center text-center"
           >
-            <h3 className="text-5xl font-black tracking-tighter uppercase text-[#F3F1EA] mb-8">{t('getInTouch')}</h3>
+            <h3 className="text-5xl font-black tracking-tighter uppercase text-[#F3F1EA] mb-8">{language === 'en' ? c.heading : t('getInTouch')}</h3>
             <p className="text-lg font-serif italic text-[#F3F1EA]/75 mb-12 max-w-2xl mx-auto">
-              {t('contactSub')}
+              {language === 'en' ? c.subtitle : t('contactSub')}
             </p>
 
             <div className="space-y-10 w-full max-w-2xl mx-auto flex-grow flex flex-col items-center">
@@ -151,10 +155,12 @@ export default function Contact() {
                   {language === 'en' ? 'Office Address' : 'कार्यालय का पता'}
                 </h4>
                 <p className="text-sm text-[#F3F1EA]/85 leading-relaxed font-mono">
-                  Rupesh Mehta & Associates<br />
-                  B-1005/1006, Solitaire Corporate Park<br />
-                  Near YMCA Club, Beside Divya Bhaskar<br />
-                  S.G. Highway, Ahmedabad - 380015
+                  {c.addressLines.map((line, i) => (
+                    <React.Fragment key={i}>
+                      {line}
+                      {i < c.addressLines.length - 1 && <br />}
+                    </React.Fragment>
+                  ))}
                 </p>
               </div>
               
@@ -163,10 +169,10 @@ export default function Contact() {
                   {language === 'en' ? 'Direct Line' : 'सीधी लाइन'}
                 </h4>
                 <a
-                  href="tel:+917940038090"
+                  href={telHref}
                   className="text-sm text-[#F3F1EA]/85 hover:text-[#85D334] underline decoration-[#85D334]/40 underline-offset-4 transition-colors font-mono"
                 >
-                  +91 79 40038090
+                  {c.directLine}
                 </a>
               </div>
 
@@ -174,8 +180,8 @@ export default function Contact() {
                 <h4 className="text-[10px] tracking-widest uppercase text-[#85D334] font-bold mb-2">
                   WhatsApp & Mobile
                 </h4>
-                <a href="https://wa.me/917567898090" target="_blank" rel="noopener noreferrer" className="text-sm text-[#85D334] hover:text-[#F3F1EA] font-mono group transition-colors flex flex-col items-center gap-2">
-                  +91 075678 98090
+                <a href={`https://wa.me/${c.whatsappNumber}`} target="_blank" rel="noopener noreferrer" className="text-sm text-[#85D334] hover:text-[#F3F1EA] font-mono group transition-colors flex flex-col items-center gap-2">
+                  {c.whatsappDisplay}
                   <span className="text-[9px] bg-[#85D334] text-[#17332A] font-black tracking-wider px-3 py-1 rounded-full uppercase transition-all group-hover:bg-[#74BE29]">
                     {language === 'en' ? 'Chat Now' : 'चैट करें'}
                   </span>
@@ -187,10 +193,10 @@ export default function Contact() {
                   {language === 'en' ? 'Digital Inquiry' : 'डिजिटल पूछताछ'}
                 </h4>
                 <a
-                  href="mailto:admin@carupeshmehta.com"
+                  href={`mailto:${c.email}`}
                   className="text-sm text-[#F3F1EA]/85 hover:text-[#85D334] underline decoration-[#85D334]/40 underline-offset-4 transition-colors font-mono"
                 >
-                  admin@carupeshmehta.com
+                  {c.email}
                 </a>
               </div>
 
@@ -198,9 +204,9 @@ export default function Contact() {
                 <h4 className="text-[10px] tracking-widest uppercase text-[#85D334] font-bold mb-2">
                   {language === 'en' ? 'Working Hours' : 'कार्य समय'}
                 </h4>
-                <p className="text-sm text-[#F3F1EA]/85 font-mono">Mon - Sat: 10:00 AM - 6:00 PM</p>
+                <p className="text-sm text-[#F3F1EA]/85 font-mono">{c.workingHours}</p>
                 <p className="text-[10px] tracking-widest mt-1 text-[#F3F1EA]/55 font-mono">
-                  {language === 'en' ? 'Closed on Sundays' : 'रविवार को बंद है'}
+                  {language === 'en' ? c.closedNote : 'रविवार को बंद है'}
                 </p>
               </div>
             </div>

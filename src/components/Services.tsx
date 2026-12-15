@@ -2,24 +2,25 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { FileText, Building2, Briefcase, Calculator, X, CheckCircle2, Calendar } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
+import { useSiteContent, type EditableServiceCard } from '../SiteContentContext';
 import { Link } from '../RouterContext';
 
 interface ServicesProps {
   onOpenConsultation: () => void;
 }
 
-interface ServiceItem {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  category: string;
-  details: string[];
-  note: string;
-}
+const SERVICE_ICONS = [
+  <FileText className="w-8 h-8" />,
+  <Briefcase className="w-8 h-8" />,
+  <Calculator className="w-8 h-8" />,
+  <Building2 className="w-8 h-8" />,
+];
 
 export default function Services({ onOpenConsultation }: ServicesProps) {
-  const { t } = useLanguage();
-  const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
+  const { t, language } = useLanguage();
+  const { content } = useSiteContent();
+  const s = content.services;
+  const [selectedService, setSelectedService] = useState<(EditableServiceCard & { icon: React.ReactNode }) | null>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -35,60 +36,10 @@ export default function Services({ onOpenConsultation }: ServicesProps) {
     };
   }, [selectedService]);
 
-  const services: ServiceItem[] = [
-    {
-      icon: <FileText className="w-8 h-8" />,
-      title: t('taxationTitle'),
-      description: t('taxationDesc'),
-      category: 'Direct & Indirect Taxation',
-      details: [
-        'Income Tax compliance, return filings, TDS, and International Taxation',
-        'GST registration, periodic filings, reconciliations, and GST Compliance Review',
-        'Handling Scrutiny Assessments, Surveys & Search Proceedings before tax authorities',
-        'Proactive statutory tax compliance and regulatory advisory',
-      ],
-      note: 'Statutory taxation and representation details are provided on a pull-model basis upon user request.',
-    },
-    {
-      icon: <Briefcase className="w-8 h-8" />,
-      title: t('appellateTitle'),
-      description: t('appellateDesc'),
-      category: 'Litigation & Tribunal Representation',
-      details: [
-        'Handling GSTAT Appeal Work for both Central and State GST across various states',
-        'Handling Appellate Proceedings up to Tribunal (ITAT & GSTAT)',
-        'Representation before Commissioner (Appeals) for complex direct & indirect tax disputes',
-        'Drafting of legal submissions, grounds of appeal, and paper books for Scrutiny, Survey & Search matters',
-      ],
-      note: 'Representation services are provided strictly on a pull-model basis upon client engagement.',
-    },
-    {
-      icon: <Calculator className="w-8 h-8" />,
-      title: t('auditingTitle'),
-      description: t('auditingDesc'),
-      category: 'Audit & Assurance',
-      details: [
-        'Statutory Audits under the Companies Act and other applicable statutes',
-        'Tax Audits under Section 44AB of the Income Tax Act',
-        'Internal Audits focused on financial controls and operational compliance',
-        'Accounting services and financial statement review aligned with Accounting Standards',
-      ],
-      note: 'Per the ICAI 13th Edition Code of Ethics (2026), statutory audit and attestation services remain strictly pull-only.',
-    },
-    {
-      icon: <Building2 className="w-8 h-8" />,
-      title: t('businessSetupTitle'),
-      description: t('businessSetupDesc'),
-      category: 'Formation & Advisory',
-      details: [
-        'Formation of organizations (Private Limited, LLP, Partnership, Proprietorship)',
-        'End-to-end business set-up, statutory registrations, and initial compliance setup',
-        'Business Development Planning and project financing advisory',
-        'Structuring guidance and management consulting tailored to operational efficiency',
-      ],
-      note: 'Structured setup and advisory support for new ventures and growing businesses.',
-    },
-  ];
+  const services = s.items.map((item, idx) => ({
+    ...item,
+    icon: SERVICE_ICONS[idx % SERVICE_ICONS.length],
+  }));
 
   const headerVariants = {
     hidden: { opacity: 0 },
@@ -137,10 +88,10 @@ export default function Services({ onOpenConsultation }: ServicesProps) {
           className="text-center max-w-3xl mx-auto mb-20"
           variants={headerVariants}
         >
-          <motion.h2 variants={itemVariants} className="text-[10px] tracking-[0.3em] font-bold uppercase text-[#85D334] mb-6">{t('servicesHeading')}</motion.h2>
-          <motion.h3 variants={itemVariants} className="text-5xl md:text-7xl font-black tracking-tighter uppercase text-[#F3F1EA] mb-8 leading-[0.9]">{t('servicesTitle')}</motion.h3>
+          <motion.h2 variants={itemVariants} className="text-[10px] tracking-[0.3em] font-bold uppercase text-[#85D334] mb-6">{language === 'en' ? s.heading : t('servicesHeading')}</motion.h2>
+          <motion.h3 variants={itemVariants} className="text-5xl md:text-7xl font-black tracking-tighter uppercase text-[#F3F1EA] mb-8 leading-[0.9]">{language === 'en' ? s.title : t('servicesTitle')}</motion.h3>
           <motion.p variants={itemVariants} className="text-xl md:text-2xl leading-snug font-serif italic text-[#F3F1EA]/75">
-            {t('servicesSub')}
+            {language === 'en' ? s.subtitle : t('servicesSub')}
           </motion.p>
         </motion.div>
 
@@ -173,7 +124,7 @@ export default function Services({ onOpenConsultation }: ServicesProps) {
         </motion.div>
 
         <p className="mt-10 text-center text-[11px] font-mono text-[#F3F1EA]/65 max-w-3xl mx-auto leading-relaxed">
-          Per the ICAI 13th Edition Code of Ethics (2026), statutory audit and attestation services are offered strictly on a pull-model basis upon client request; non-exclusive management and advisory information is presented for general informational purposes only.
+          {s.icaiNote}
         </p>
       </div>
 
