@@ -1,5 +1,11 @@
 import nodemailer from 'nodemailer';
 import { z } from 'zod';
+import {
+  validateAppointmentDate,
+  isValidBusinessTime,
+  isStrictEmail,
+  isStrictPersonName,
+} from './holidays';
 
 /**
  * Strip CR, LF, and ASCII control characters to prevent SMTP header injection.
@@ -24,24 +30,36 @@ export const contactSchema = z.object({
 });
 
 export const scheduleSchema = z.object({
-  name: z.string().trim().min(2, 'Name is too short').max(100, 'Name is too long'),
-  email: z.string().trim().email('Invalid email address').max(160, 'Email is too long'),
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Name is too short')
+    .max(100, 'Name is too long')
+    .refine(isStrictPersonName, 'Name must contain letters only (no numbers)'),
+  email: z
+    .string()
+    .trim()
+    .max(160, 'Email is too long')
+    .refine(isStrictEmail, 'Please enter a valid email address (e.g. name@gmail.com)'),
   phone: z
     .string()
     .trim()
-    .min(7, 'Phone number is too short')
-    .max(25, 'Phone number is too long')
-    .regex(/^[+\d\s()-]+$/, 'Invalid phone number format')
-    .optional()
-    .or(z.literal('')),
+    .regex(/^\d{10}$/, 'Phone number must be exactly 10 digits'),
   date: z
     .string()
     .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (YYYY-MM-DD)'),
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (YYYY-MM-DD)')
+    .superRefine((val, ctx) => {
+      const err = validateAppointmentDate(val);
+      if (err) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: err });
+      }
+    }),
   time: z
     .string()
     .trim()
-    .regex(/^\d{2}:\d{2}(:\d{2})?$/, 'Invalid time format (HH:MM)'),
+    .regex(/^\d{2}:\d{2}(:\d{2})?$/, 'Invalid time format (HH:MM)')
+    .refine(isValidBusinessTime, 'Appointments are only available between 11:00 AM and 6:00 PM'),
   serviceType: z.string().trim().min(2, 'Service is required').max(120, 'Service name is too long'),
   website: z.string().max(200).optional(), // Honeypot field
 });
@@ -67,16 +85,25 @@ export function sanitizeFilename(name: string): string {
 
 export const articleshipSchema = z
   .object({
-    fullName: z.string().trim().min(2, 'Full name is required').max(100, 'Full name is too long'),
+    fullName: z
+      .string()
+      .trim()
+      .min(2, 'Full name is required')
+      .max(100, 'Full name is too long')
+      .refine(isStrictPersonName, 'Full name must contain letters only (no numbers)'),
     phone: z.string().trim().regex(/^\d{10}$/, 'Phone number must be exactly 10 digits'),
     address: z.string().trim().min(5, 'Address is required').max(400, 'Address is too long'),
     email: z
       .string()
       .trim()
-      .email('Please enter a valid email address (e.g. name@gmail.com)')
-      .regex(/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/, 'Please enter a valid email address with domain')
-      .max(160, 'Email is too long'),
-    collegeName: z.string().trim().min(2, 'College / University name is required').max(160, 'College name is too long'),
+      .max(160, 'Email is too long')
+      .refine(isStrictEmail, 'Please enter a valid email address (e.g. name@gmail.com)'),
+    collegeName: z
+      .string()
+      .trim()
+      .min(2, 'College / University name is required')
+      .max(160, 'College name is too long')
+      .refine((v) => /[A-Za-z]/.test(v), 'College / University name must contain letters'),
     academicStatus: z.string().trim().min(2, 'Current academic status is required').max(120, 'Academic status is too long'),
     areasOfInterest: z
       .array(z.string().trim().min(1).max(80))
@@ -285,7 +312,7 @@ export async function forwardToGoogleScript(
 
   const response = await fetch(scriptUrl, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     redirect: 'follow',
     signal: AbortSignal.timeout(15_000),
     body: JSON.stringify({
@@ -305,8 +332,18 @@ export async function forwardToGoogleScript(
     if (json && json.success === false) {
       return { configured: true, ok: false, error: json.error || 'Apps Script rejected request' };
     }
+    if (json && json.success === true) {
+      return { configured: true, ok: true };
+    }
   } catch {
-    // Non-JSON 200 response from Apps Script redirect
+    // If Apps Script returned an HTML login/error page, deployment access is likely not set to "Anyone"
+    if (text.includes('<!DOCTYPE html') || text.includes('<html')) {
+      return {
+        configured: true,
+        ok: false,
+        error: 'Google Apps Script returned an HTML page instead of JSON. Ensure Web App access is set to "Anyone".',
+      };
+    }
   }
 
   return { configured: true, ok: true };

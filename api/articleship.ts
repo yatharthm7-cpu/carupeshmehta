@@ -9,7 +9,7 @@ import {
   isAllowedOrigin,
   createMailTransporter,
   forwardToGoogleScript,
-} from '../lib/security.ts';
+} from '../lib/security';
 
 type VercelRequest = IncomingMessage & {
   body?: unknown;
@@ -119,6 +119,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (sheetsResult.configured && !sheetsResult.ok) {
       console.error('Google Sheets articleship forward failed:', sheetsResult.error);
+      if (!transporter) {
+        return res.status(502).json({
+          success: false,
+          delivered: false,
+          error: 'Could not reach Google Sheets webhook. Please check Apps Script deployment access and secret.',
+        });
+      }
     }
 
     if (transporter) {

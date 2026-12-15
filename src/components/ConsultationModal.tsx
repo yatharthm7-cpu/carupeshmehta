@@ -1,7 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Calendar, Clock, User, Mail, Phone, Briefcase, CheckCircle2, Send } from 'lucide-react';
+import { X, Calendar, Clock, User, Mail, Phone, Briefcase, CheckCircle2, Send, AlertCircle } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
+import {
+  CONSULTATION_TIME_SLOTS,
+  getTodayDateString,
+  validateAppointmentDate,
+  isStrictEmail,
+  isStrictPersonName,
+} from '../../lib/holidays';
 
 interface ConsultationModalProps {
   isOpen: boolean;
@@ -30,14 +37,18 @@ const initialForm: BookingForm = {
 
 export default function ConsultationModal({ isOpen, onClose }: ConsultationModalProps) {
   const { language, t } = useLanguage();
+  const todayStr = useMemo(() => getTodayDateString(), []);
+
   const [form, setForm] = useState<BookingForm>(initialForm);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [deliveredToSheet, setDeliveredToSheet] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) onClose();
+      if (e.key === 'Escape' && isOpen) handleResetAndClose();
     };
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -47,7 +58,7 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
       document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   const serviceOptions = [
     t('taxationTitle'),
@@ -59,28 +70,97 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
     language === 'en' ? 'Other Advisory Inquiry' : 'अन्य सलाहकार पूछताछ',
   ];
 
+  const clearFieldError = (field: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   const handleChange = (field: keyof BookingForm, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
+    clearFieldError(field);
+  };
+
+  const handleDateChange = (value: string) => {
+    setForm((prev) => ({ ...prev, date: value }));
+    if (!value) {
+      clearFieldError('date');
+      return;
+    }
+    const dateError = validateAppointmentDate(value);
+    if (dateError) {
+      setFieldErrors((prev) => ({ ...prev, date: dateError }));
+    } else {
+      clearFieldError('date');
+    }
+  };
+
+  const validate = (): boolean => {
+    const errors: Record<string, string> = {};
+
+    if (!isStrictPersonName(form.name)) {
+      errors.name =
+        language === 'en'
+          ? 'Please enter a valid full name (letters only, no numbers).'
+          : 'कृपया सही पूरा नाम लिखें (केवल अक्षर, संख्या नहीं)।';
+    }
+    if (!form.service) {
+      errors.service = language === 'en' ? 'Please select a service.' : 'कृपया एक सेवा चुनें।';
+    }
+    if (!isStrictEmail(form.email)) {
+      errors.email =
+        language === 'en'
+          ? 'Please enter a valid email address (e.g. name@gmail.com — no phone numbers).'
+          : 'कृपया मान्य ईमेल पता दर्ज करें (जैसे name@gmail.com)।';
+    }
+    if (!/^\d{10}$/.test(form.phone.trim())) {
+      errors.phone =
+        language === 'en'
+          ? 'Phone number must be exactly 10 digits.'
+          : 'फ़ोन नंबर ठीक 10 अंकों का होना चाहिए।';
+    }
+    if (!form.date) {
+      errors.date = language === 'en' ? 'Please select a preferred date.' : 'कृपया पसंदीदा तारीख चुनें।';
+    } else {
+      const dateErr = validateAppointmentDate(form.date);
+      if (dateErr) errors.date = dateErr;
+    }
+    if (!form.time) {
+      errors.time =
+        language === 'en'
+          ? 'Please select a time slot between 11:00 AM and 6:00 PM.'
+          : 'कृपया सुबह 11:00 से शाम 6:00 के बीच समय चुनें।';
+    }
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitting(true);
     setErrorMsg('');
+    if (!validate()) return;
+
+    setSubmitting(true);
     try {
       const response = await fetch('/api/schedule', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: form.name,
-          email: form.email,
-          phone: form.phone,
+          name: form.name.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim(),
           date: form.date,
           time: form.time,
           serviceType: form.service,
           website: form.website,
         }),
       });
+
+      const data = await response.json().catch(() => ({}));
 
       if (response.status === 429) {
         setErrorMsg(
@@ -91,19 +171,23 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
         return;
       }
 
-      if (response.status === 400) {
-        const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
         setErrorMsg(
           (Array.isArray(data.details) && data.details[0]) ||
-            (language === 'en' ? 'Please check the form fields and try again.' : 'कृपया फॉर्म विवरण जांचें और पुनः प्रयास करें।')
+            data.error ||
+            (language === 'en' ? 'Unable to submit booking. Please try again.' : 'बुकिंग सबमिट करने में असमर्थ। कृपया पुनः प्रयास करें।')
         );
         return;
       }
 
+      setDeliveredToSheet(Boolean(data.delivered));
       setSubmitted(true);
     } catch {
-      // Static hosting without an active API endpoint still completes with WhatsApp/Email handoff
-      setSubmitted(true);
+      setErrorMsg(
+        language === 'en'
+          ? 'Network error while submitting. Please check your connection and try again.'
+          : 'नेटवर्क त्रुटि। कृपया अपना कनेक्शन जांचें और पुनः प्रयास करें।'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -111,12 +195,17 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
 
   const handleResetAndClose = () => {
     setSubmitted(false);
+    setDeliveredToSheet(false);
     setErrorMsg('');
+    setFieldErrors({});
     setForm(initialForm);
     onClose();
   };
 
-  const summaryText = `Consultation Booking Request\nName: ${form.name}\nService: ${form.service}\nEmail: ${form.email}\nPhone: ${form.phone}\nPreferred Date: ${form.date}\nPreferred Time: ${form.time}`;
+  const selectedTimeLabel =
+    CONSULTATION_TIME_SLOTS.find((slot) => slot.value === form.time)?.label || form.time;
+
+  const summaryText = `Consultation Booking Request\nName: ${form.name}\nService: ${form.service}\nEmail: ${form.email}\nPhone: ${form.phone}\nPreferred Date: ${form.date}\nPreferred Time: ${selectedTimeLabel}`;
   const mailtoHref = `mailto:admin@carupeshmehta.com?subject=${encodeURIComponent(`Consultation Request: ${form.service}`)}&body=${encodeURIComponent(summaryText)}`;
   const whatsappHref = `https://wa.me/917567898090?text=${encodeURIComponent(summaryText)}`;
 
@@ -169,8 +258,8 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
               </h3>
               <p className="text-sm text-[#17332A]/75 dark:text-[#F3F1EA]/75 mt-1">
                 {language === 'en'
-                  ? 'Fill in your details below and choose a preferred date and time.'
-                  : 'नीचे अपना विवरण भरें और पसंदीदा तारीख व समय चुनें।'}
+                  ? 'Mon – Sat, 11:00 AM to 6:00 PM (Closed on Sundays & Public Holidays).'
+                  : 'सोमवार – शनिवार, सुबह 11:00 से शाम 6:00 बजे तक (रविवार व सार्वजनिक अवकाश पर बंद)।'}
               </p>
             </div>
 
@@ -180,7 +269,9 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
                   <div className="flex items-center gap-3 mb-4">
                     <CheckCircle2 className="w-6 h-6 text-[#85D334] shrink-0" />
                     <h4 className="text-lg font-bold uppercase tracking-wider">
-                      {language === 'en' ? 'Consultation Request Ready' : 'परामर्श अनुरोध तैयार है'}
+                      {deliveredToSheet
+                        ? (language === 'en' ? 'Consultation Booked Successfully' : 'परामर्श सफलतापूर्वक बुक हुआ')
+                        : (language === 'en' ? 'Consultation Request Ready' : 'परामर्श अनुरोध तैयार है')}
                     </h4>
                   </div>
                   <div className="space-y-2 text-xs font-mono text-[#F3F1EA]/85">
@@ -188,7 +279,7 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
                     <p><span className="text-[#85D334] uppercase">Service:</span> {form.service}</p>
                     <p><span className="text-[#85D334] uppercase">Email:</span> {form.email}</p>
                     <p><span className="text-[#85D334] uppercase">Phone:</span> {form.phone}</p>
-                    <p><span className="text-[#85D334] uppercase">Date & Time:</span> {form.date} at {form.time}</p>
+                    <p><span className="text-[#85D334] uppercase">Date & Time:</span> {form.date} at {selectedTimeLabel}</p>
                   </div>
                 </div>
 
@@ -220,7 +311,7 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} noValidate className="space-y-4">
                 {/* Invisible anti-bot honeypot */}
                 <div className="sr-only" aria-hidden="true">
                   <label htmlFor="consult-website">Website</label>
@@ -235,15 +326,16 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
                 </div>
 
                 {errorMsg && (
-                  <div className="p-3 rounded-sm bg-[#17332A] text-[#85D334] border border-[#85D334]/40 text-xs font-mono">
-                    {errorMsg}
+                  <div className="p-3 rounded-sm bg-[#17332A] text-[#85D334] border border-[#85D334]/40 text-xs font-mono flex items-start gap-2">
+                    <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                    <span>{errorMsg}</span>
                   </div>
                 )}
 
-                {/* Name */}
+                {/* Name (letters only, blocks digits) */}
                 <div>
                   <label htmlFor="consult-name" className="block text-[10px] tracking-[0.2em] font-bold uppercase text-[#17332A]/80 dark:text-[#85D334] mb-1.5">
-                    {language === 'en' ? 'Full Name' : 'पूरा नाम'}
+                    {language === 'en' ? 'Full Name' : 'पूरा नाम'} *
                   </label>
                   <div className="relative">
                     <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#17332A]/50 dark:text-[#85D334]" />
@@ -252,17 +344,18 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
                       type="text"
                       required
                       value={form.name}
-                      onChange={(e) => handleChange('name', e.target.value)}
+                      onChange={(e) => handleChange('name', e.target.value.replace(/[0-9]/g, ''))}
                       placeholder={language === 'en' ? 'Enter your full name' : 'अपना पूरा नाम लिखें'}
-                      className="w-full pl-10 pr-4 py-3 bg-[#E9E6DC]/70 dark:bg-[#0F231D] border border-[#17332A]/20 dark:border-[#F3F1EA]/20 focus:border-[#85D334] rounded-sm text-sm text-[#17332A] dark:text-[#F3F1EA] placeholder:text-[#17332A]/45 dark:placeholder:text-[#F3F1EA]/45 focus:outline-none transition-colors"
+                      className={`w-full pl-10 pr-4 py-3 bg-[#E9E6DC]/70 dark:bg-[#0F231D] border ${fieldErrors.name ? 'border-red-500' : 'border-[#17332A]/20 dark:border-[#F3F1EA]/20'} focus:border-[#85D334] rounded-sm text-sm text-[#17332A] dark:text-[#F3F1EA] placeholder:text-[#17332A]/45 dark:placeholder:text-[#F3F1EA]/45 focus:outline-none transition-colors`}
                     />
                   </div>
+                  {fieldErrors.name && <p className="text-xs text-red-600 dark:text-[#85D334] mt-1">{fieldErrors.name}</p>}
                 </div>
 
                 {/* Service */}
                 <div>
                   <label htmlFor="consult-service" className="block text-[10px] tracking-[0.2em] font-bold uppercase text-[#17332A]/80 dark:text-[#85D334] mb-1.5">
-                    {language === 'en' ? 'Select Service' : 'सेवा चुनें'}
+                    {language === 'en' ? 'Select Service' : 'सेवा चुनें'} *
                   </label>
                   <div className="relative">
                     <Briefcase size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#17332A]/50 dark:text-[#85D334] pointer-events-none" />
@@ -271,7 +364,7 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
                       required
                       value={form.service}
                       onChange={(e) => handleChange('service', e.target.value)}
-                      className="w-full pl-10 pr-4 py-3 bg-[#E9E6DC]/70 dark:bg-[#0F231D] border border-[#17332A]/20 dark:border-[#F3F1EA]/20 focus:border-[#85D334] rounded-sm text-sm text-[#17332A] dark:text-[#F3F1EA] focus:outline-none transition-colors"
+                      className={`w-full pl-10 pr-4 py-3 bg-[#E9E6DC]/70 dark:bg-[#0F231D] border ${fieldErrors.service ? 'border-red-500' : 'border-[#17332A]/20 dark:border-[#F3F1EA]/20'} focus:border-[#85D334] rounded-sm text-sm text-[#17332A] dark:text-[#F3F1EA] focus:outline-none transition-colors`}
                     >
                       <option value="">{language === 'en' ? 'Choose a service...' : 'एक सेवा चुनें...'}</option>
                       {serviceOptions.map((option) => (
@@ -281,13 +374,14 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
                       ))}
                     </select>
                   </div>
+                  {fieldErrors.service && <p className="text-xs text-red-600 dark:text-[#85D334] mt-1">{fieldErrors.service}</p>}
                 </div>
 
                 {/* Email & Phone */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="consult-email" className="block text-[10px] tracking-[0.2em] font-bold uppercase text-[#17332A]/80 dark:text-[#85D334] mb-1.5">
-                      {language === 'en' ? 'Email Address' : 'ईमेल पता'}
+                      {language === 'en' ? 'Email Address' : 'ईमेल पता'} *
                     </label>
                     <div className="relative">
                       <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#17332A]/50 dark:text-[#85D334]" />
@@ -296,37 +390,41 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
                         type="email"
                         required
                         value={form.email}
-                        onChange={(e) => handleChange('email', e.target.value)}
-                        placeholder="name@example.com"
-                        className="w-full pl-10 pr-4 py-3 bg-[#E9E6DC]/70 dark:bg-[#0F231D] border border-[#17332A]/20 dark:border-[#F3F1EA]/20 focus:border-[#85D334] rounded-sm text-sm text-[#17332A] dark:text-[#F3F1EA] placeholder:text-[#17332A]/45 dark:placeholder:text-[#F3F1EA]/45 focus:outline-none transition-colors"
+                        onChange={(e) => handleChange('email', e.target.value.replace(/\s/g, ''))}
+                        placeholder="name@gmail.com"
+                        className={`w-full pl-10 pr-4 py-3 bg-[#E9E6DC]/70 dark:bg-[#0F231D] border ${fieldErrors.email ? 'border-red-500' : 'border-[#17332A]/20 dark:border-[#F3F1EA]/20'} focus:border-[#85D334] rounded-sm text-sm text-[#17332A] dark:text-[#F3F1EA] placeholder:text-[#17332A]/45 dark:placeholder:text-[#F3F1EA]/45 focus:outline-none transition-colors`}
                       />
                     </div>
+                    {fieldErrors.email && <p className="text-xs text-red-600 dark:text-[#85D334] mt-1">{fieldErrors.email}</p>}
                   </div>
 
                   <div>
                     <label htmlFor="consult-phone" className="block text-[10px] tracking-[0.2em] font-bold uppercase text-[#17332A]/80 dark:text-[#85D334] mb-1.5">
-                      {language === 'en' ? 'Phone Number' : 'फ़ोन नंबर'}
+                      {language === 'en' ? 'Phone (10 Digits)' : 'फ़ोन (10 अंक)'} *
                     </label>
                     <div className="relative">
                       <Phone size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#17332A]/50 dark:text-[#85D334]" />
                       <input
                         id="consult-phone"
                         type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
                         required
                         value={form.phone}
-                        onChange={(e) => handleChange('phone', e.target.value)}
-                        placeholder="+91 98765 43210"
-                        className="w-full pl-10 pr-4 py-3 bg-[#E9E6DC]/70 dark:bg-[#0F231D] border border-[#17332A]/20 dark:border-[#F3F1EA]/20 focus:border-[#85D334] rounded-sm text-sm text-[#17332A] dark:text-[#F3F1EA] placeholder:text-[#17332A]/45 dark:placeholder:text-[#F3F1EA]/45 focus:outline-none transition-colors"
+                        onChange={(e) => handleChange('phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
+                        placeholder="9876543210"
+                        className={`w-full pl-10 pr-4 py-3 bg-[#E9E6DC]/70 dark:bg-[#0F231D] border ${fieldErrors.phone ? 'border-red-500' : 'border-[#17332A]/20 dark:border-[#F3F1EA]/20'} focus:border-[#85D334] rounded-sm text-sm text-[#17332A] dark:text-[#F3F1EA] placeholder:text-[#17332A]/45 dark:placeholder:text-[#F3F1EA]/45 focus:outline-none transition-colors`}
                       />
                     </div>
+                    {fieldErrors.phone && <p className="text-xs text-red-600 dark:text-[#85D334] mt-1">{fieldErrors.phone}</p>}
                   </div>
                 </div>
 
-                {/* Date & Time */}
+                {/* Date (Mon-Sat, No Sundays / Public Holidays) & Time (11 AM - 6 PM) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="consult-date" className="block text-[10px] tracking-[0.2em] font-bold uppercase text-[#17332A]/80 dark:text-[#85D334] mb-1.5">
-                      {language === 'en' ? 'Preferred Date' : 'पसंदीदा तारीख'}
+                      {language === 'en' ? 'Preferred Date' : 'पसंदीदा तारीख'} *
                     </label>
                     <div className="relative">
                       <Calendar size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#17332A]/50 dark:text-[#85D334] pointer-events-none" />
@@ -334,35 +432,44 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
                         id="consult-date"
                         type="date"
                         required
+                        min={todayStr}
                         value={form.date}
-                        onChange={(e) => handleChange('date', e.target.value)}
-                        className="w-full pl-10 pr-4 py-3 bg-[#E9E6DC]/70 dark:bg-[#0F231D] border border-[#17332A]/20 dark:border-[#F3F1EA]/20 focus:border-[#85D334] rounded-sm text-sm text-[#17332A] dark:text-[#F3F1EA] focus:outline-none transition-colors"
+                        onChange={(e) => handleDateChange(e.target.value)}
+                        className={`w-full pl-10 pr-4 py-3 bg-[#E9E6DC]/70 dark:bg-[#0F231D] border ${fieldErrors.date ? 'border-red-500' : 'border-[#17332A]/20 dark:border-[#F3F1EA]/20'} focus:border-[#85D334] rounded-sm text-sm text-[#17332A] dark:text-[#F3F1EA] focus:outline-none transition-colors`}
                       />
                     </div>
+                    {fieldErrors.date && <p className="text-xs text-red-600 dark:text-[#85D334] mt-1">{fieldErrors.date}</p>}
                   </div>
 
                   <div>
                     <label htmlFor="consult-time" className="block text-[10px] tracking-[0.2em] font-bold uppercase text-[#17332A]/80 dark:text-[#85D334] mb-1.5">
-                      {language === 'en' ? 'Preferred Time' : 'पसंदीदा समय'}
+                      {language === 'en' ? 'Time (11 AM – 6 PM)' : 'समय (सुबह 11 – शाम 6)'} *
                     </label>
                     <div className="relative">
                       <Clock size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#17332A]/50 dark:text-[#85D334] pointer-events-none" />
-                      <input
+                      <select
                         id="consult-time"
-                        type="time"
                         required
                         value={form.time}
                         onChange={(e) => handleChange('time', e.target.value)}
-                        className="w-full pl-10 pr-4 py-3 bg-[#E9E6DC]/70 dark:bg-[#0F231D] border border-[#17332A]/20 dark:border-[#F3F1EA]/20 focus:border-[#85D334] rounded-sm text-sm text-[#17332A] dark:text-[#F3F1EA] focus:outline-none transition-colors"
-                      />
+                        className={`w-full pl-10 pr-4 py-3 bg-[#E9E6DC]/70 dark:bg-[#0F231D] border ${fieldErrors.time ? 'border-red-500' : 'border-[#17332A]/20 dark:border-[#F3F1EA]/20'} focus:border-[#85D334] rounded-sm text-sm text-[#17332A] dark:text-[#F3F1EA] focus:outline-none transition-colors`}
+                      >
+                        <option value="">{language === 'en' ? 'Select time slot...' : 'समय चुनें...'}</option>
+                        {CONSULTATION_TIME_SLOTS.map((slot) => (
+                          <option key={slot.value} value={slot.value}>
+                            {slot.label}
+                          </option>
+                        ))}
+                      </select>
                     </div>
+                    {fieldErrors.time && <p className="text-xs text-red-600 dark:text-[#85D334] mt-1">{fieldErrors.time}</p>}
                   </div>
                 </div>
 
                 {/* Submit Button */}
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || Boolean(fieldErrors.date)}
                   className="w-full mt-2 py-4 bg-[#17332A] hover:bg-[#85D334] text-[#F3F1EA] hover:text-[#17332A] dark:bg-[#85D334] dark:hover:bg-[#74BE29] dark:text-[#17332A] text-xs tracking-[0.2em] font-black uppercase rounded-sm transition-all duration-300 cursor-pointer disabled:opacity-60"
                 >
                   {submitting

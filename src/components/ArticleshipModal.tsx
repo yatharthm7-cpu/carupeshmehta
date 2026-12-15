@@ -15,6 +15,7 @@ import {
   AlertCircle,
   Send,
 } from 'lucide-react';
+import { isStrictEmail, isStrictPersonName } from '../../lib/holidays';
 
 interface ArticleshipModalProps {
   isOpen: boolean;
@@ -167,8 +168,8 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
   const validate = (): boolean => {
     const nextErrors: Record<string, string> = {};
 
-    if (fullName.trim().length < 2) {
-      nextErrors.fullName = 'Full name is required.';
+    if (!isStrictPersonName(fullName)) {
+      nextErrors.fullName = 'Please enter a valid full name (letters only, no numbers).';
     }
     if (!/^\d{10}$/.test(phone.trim())) {
       nextErrors.phone = 'Phone number must be exactly 10 digits.';
@@ -176,11 +177,11 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
     if (address.trim().length < 5) {
       nextErrors.address = 'Complete address is required.';
     }
-    if (!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email.trim())) {
-      nextErrors.email = 'Please enter a valid email address (e.g., name@gmail.com).';
+    if (!isStrictEmail(email)) {
+      nextErrors.email = 'Please enter a valid email address (e.g., name@gmail.com — no phone numbers).';
     }
-    if (collegeName.trim().length < 2) {
-      nextErrors.collegeName = 'College / University name is required.';
+    if (collegeName.trim().length < 2 || !/[A-Za-z]/.test(collegeName)) {
+      nextErrors.collegeName = 'Please enter a valid College / University name.';
     }
     if (!academicStatus) {
       nextErrors.academicStatus = 'Please select your current academic status.';
@@ -239,24 +240,25 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
         }),
       });
 
+      const data = await response.json().catch(() => ({}));
+
       if (response.status === 429) {
         setServerError('Too many submission attempts. Please wait a few minutes and try again.');
         return;
       }
 
-      if (response.status === 400) {
-        const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
         setServerError(
           (Array.isArray(data.details) && data.details[0]) ||
-            'Please review your application details and try again.'
+            data.error ||
+            'Unable to submit application right now. Please try again.'
         );
         return;
       }
 
       setSubmitted(true);
     } catch {
-      // Static hosting without active API endpoint still completes with direct Email/WhatsApp handoff
-      setSubmitted(true);
+      setServerError('Network error while submitting. Please check your connection and try again.');
     } finally {
       setSubmitting(false);
     }
@@ -443,7 +445,7 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
                         required
                         value={fullName}
                         onChange={(e) => {
-                          setFullName(e.target.value);
+                          setFullName(e.target.value.replace(/[0-9]/g, ''));
                           if (errors.fullName) setErrors((p) => ({ ...p, fullName: '' }));
                         }}
                         placeholder="Enter your full name"
@@ -492,7 +494,7 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
                       required
                       value={email}
                       onChange={(e) => {
-                        setEmail(e.target.value);
+                        setEmail(e.target.value.replace(/\s/g, ''));
                         if (errors.email) setErrors((p) => ({ ...p, email: '' }));
                       }}
                       placeholder="yourname@gmail.com"

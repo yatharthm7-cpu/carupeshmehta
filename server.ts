@@ -15,7 +15,7 @@ import {
   isAllowedOrigin,
   createMailTransporter,
   forwardToGoogleScript,
-} from './lib/security.ts';
+} from './lib/security';
 
 dotenv.config();
 
