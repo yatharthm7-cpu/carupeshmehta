@@ -289,6 +289,83 @@ export function createMailTransporter() {
 }
 
 /**
+ * Call the Google Apps Script Web App. Returns the parsed JSON when the script
+ * answered { success: true }, otherwise null. Details are logged on the server
+ * only (Vercel → Logs) and never returned to the browser.
+ */
+export async function callGoogleScript(
+  type: string,
+  payload: Record<string, unknown> = {},
+  timeoutMs = 15_000
+): Promise<Record<string, any> | null> {
+  const scriptUrl = process.env.GOOGLE_APPS_SCRIPT_URL?.trim();
+  const secret = process.env.GOOGLE_APPS_SCRIPT_SECRET?.trim();
+  if (!scriptUrl || !secret) {
+    console.error(`Apps Script "${type}": GOOGLE_APPS_SCRIPT_URL or GOOGLE_APPS_SCRIPT_SECRET is not set.`);
+    return null;
+  }
+
+  try {
+    if (new URL(scriptUrl).protocol !== 'https:') {
+      console.error(`Apps Script "${type}": GOOGLE_APPS_SCRIPT_URL must use HTTPS.`);
+      return null;
+    }
+
+    const response = await fetch(scriptUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(timeoutMs),
+      body: JSON.stringify({ ...payload, secret, type }),
+    });
+
+    const text = await response.text();
+    if (!response.ok) {
+      console.error(`Apps Script "${type}": HTTP ${response.status}`);
+      return null;
+    }
+
+    const json = JSON.parse(text);
+    if (!json || json.success !== true) {
+      console.error(`Apps Script "${type}" failed:`, json?.error || 'no success flag');
+      return null;
+    }
+    return json;
+  } catch (error) {
+    console.error(`Apps Script "${type}" unreachable:`, error instanceof Error ? error.message : 'Unknown error');
+    return null;
+  }
+}
+
+export interface SharedRateLimitCheck {
+  key: string;
+  max: number;
+  windowSeconds: number;
+}
+
+/**
+ * Attempt counter shared by every server copy (kept in Apps Script's cache).
+ * Fails closed: if the counter can't be reached, the attempt is not allowed.
+ */
+export async function checkSharedRateLimit(checks: SharedRateLimitCheck[]): Promise<{
+  available: boolean;
+  allowed: boolean;
+  retryAfterSeconds: number;
+  sessionEpoch?: string;
+}> {
+  const json = await callGoogleScript('rate_limit', { checks }, 10_000);
+  if (!json) {
+    return { available: false, allowed: false, retryAfterSeconds: 60 };
+  }
+  return {
+    available: true,
+    allowed: json.allowed === true,
+    retryAfterSeconds: Math.max(1, Number(json.retryAfterSeconds) || 0),
+    sessionEpoch: typeof json.sessionEpoch === 'string' ? json.sessionEpoch : undefined,
+  };
+}
+
+/**
  * Forward validated submissions securely to a Google Apps Script Web App
  * (which logs to Google Sheets, saves resumes to Google Drive, and emails notifications).
  */

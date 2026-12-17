@@ -27,7 +27,12 @@ function doPost(e) {
     const payload = JSON.parse(e.postData.contents);
     const expectedSecret = PropertiesService.getScriptProperties().getProperty('WEBHOOK_SECRET');
 
-    if (expectedSecret && payload.secret !== expectedSecret) {
+    // Fail closed: without a configured WEBHOOK_SECRET, nobody is allowed in.
+    if (!expectedSecret || expectedSecret.length < 16) {
+      console.error('WEBHOOK_SECRET script property is missing or shorter than 16 characters.');
+      return jsonResponse({ success: false, error: 'Unauthorized' });
+    }
+    if (!constantTimeEquals(String(payload.secret || ''), expectedSecret)) {
       return jsonResponse({ success: false, error: 'Unauthorized' });
     }
 
@@ -58,9 +63,19 @@ function doPost(e) {
       return handleSendAdminOtp(payload, timestamp);
     }
 
+    if (payload.type === 'rate_limit') {
+      return handleRateLimit(payload);
+    }
+
+    if (payload.type === 'session_epoch') {
+      return handleSessionEpoch(payload);
+    }
+
     return jsonResponse({ success: false, error: 'Unknown submission type' });
   } catch (err) {
-    return jsonResponse({ success: false, error: String(err && err.message ? err.message : err) });
+    // Log the details for the owner (Apps Script → Executions), never send them back.
+    console.error(err && err.stack ? err.stack : err);
+    return jsonResponse({ success: false, error: 'Internal error' });
   } finally {
     lock.releaseLock();
   }
@@ -93,14 +108,14 @@ function handleArticleship(ss, data, timestamp) {
 
   sheet.appendRow([
     timestamp,
-    data.fullName || '',
-    data.phone || '',
-    data.email || '',
-    data.address || '',
-    data.areasOfInterest || '',
-    data.careerVision5to15 || 'Not provided',
-    data.careerVision15to20 || 'Not provided',
-    data.preferredJoiningDate || '',
+    asSheetText(data.fullName),
+    asSheetText(data.phone),
+    asSheetText(data.email),
+    asSheetText(data.address),
+    asSheetText(data.areasOfInterest),
+    asSheetText(data.careerVision5to15 || 'Not provided'),
+    asSheetText(data.careerVision15to20 || 'Not provided'),
+    asSheetText(data.preferredJoiningDate),
     resumeUrl,
   ]);
 
@@ -145,12 +160,12 @@ function handleConsultation(ss, data, timestamp) {
 
   sheet.appendRow([
     timestamp,
-    data.name || '',
-    data.serviceType || '',
-    data.email || '',
-    data.phone || '',
-    data.date || '',
-    data.time || '',
+    asSheetText(data.name),
+    asSheetText(data.serviceType),
+    asSheetText(data.email),
+    asSheetText(data.phone),
+    asSheetText(data.date),
+    asSheetText(data.time),
   ]);
 
   MailApp.sendEmail({
@@ -251,6 +266,99 @@ function handleSendAdminOtp(payload, timestamp) {
   });
 
   return jsonResponse({ success: true });
+}
+
+/**
+ * Shared attempt counter used by the website to limit password and code guessing.
+ * payload.checks = [{ key, max, windowSeconds }]. If any check is over its limit,
+ * nothing is counted and allowed=false. Otherwise every check is counted once.
+ * Runs under the script lock taken in doPost, so parallel requests can't race.
+ */
+function handleRateLimit(payload) {
+  const checks = Array.isArray(payload.checks) ? payload.checks.slice(0, 5) : [];
+  if (checks.length === 0) {
+    return jsonResponse({ success: false, error: 'No checks' });
+  }
+
+  const cache = CacheService.getScriptCache();
+  const now = Date.now();
+  const entries = [];
+  let retryAfterSeconds = 0;
+
+  for (let i = 0; i < checks.length; i++) {
+    const key = String(checks[i].key || '').slice(0, 300);
+    const max = Math.floor(Number(checks[i].max));
+    const windowSeconds = Math.floor(Number(checks[i].windowSeconds));
+    if (!key || !(max >= 1 && max <= 1000) || !(windowSeconds >= 1 && windowSeconds <= 21600)) {
+      return jsonResponse({ success: false, error: 'Invalid check' });
+    }
+
+    const cacheKey = 'rl:' + Utilities.base64EncodeWebSafe(
+      Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, key)
+    );
+    let entry = null;
+    const raw = cache.get(cacheKey);
+    if (raw) {
+      try { entry = JSON.parse(raw); } catch (e) { entry = null; }
+    }
+    if (!entry || typeof entry.start !== 'number' || now - entry.start >= windowSeconds * 1000) {
+      entry = { count: 0, start: now };
+    }
+    if (entry.count >= max) {
+      const wait = Math.ceil((entry.start + windowSeconds * 1000 - now) / 1000);
+      retryAfterSeconds = Math.max(retryAfterSeconds, wait, 1);
+    }
+    entries.push({ cacheKey: cacheKey, entry: entry, windowSeconds: windowSeconds });
+  }
+
+  if (retryAfterSeconds > 0) {
+    return jsonResponse({ success: true, allowed: false, retryAfterSeconds: retryAfterSeconds });
+  }
+
+  for (let j = 0; j < entries.length; j++) {
+    const item = entries[j];
+    item.entry.count += 1;
+    const remaining = Math.max(1, Math.ceil((item.entry.start + item.windowSeconds * 1000 - now) / 1000));
+    cache.put(item.cacheKey, JSON.stringify(item.entry), remaining);
+  }
+
+  return jsonResponse({ success: true, allowed: true, retryAfterSeconds: 0, sessionEpoch: getSessionEpoch() });
+}
+
+/**
+ * Admin sign-ins carry the current "session epoch". Signing out bumps it,
+ * which ends every existing admin sign-in at once.
+ */
+function handleSessionEpoch(payload) {
+  if (payload.action === 'bump') {
+    const next = String(Date.now());
+    PropertiesService.getScriptProperties().setProperty('SESSION_EPOCH', next);
+    return jsonResponse({ success: true, sessionEpoch: next });
+  }
+  return jsonResponse({ success: true, sessionEpoch: getSessionEpoch() });
+}
+
+function getSessionEpoch() {
+  return PropertiesService.getScriptProperties().getProperty('SESSION_EPOCH') || '0';
+}
+
+/**
+ * Store visitor-typed text as plain text so Google Sheets never runs it as a formula.
+ * A leading apostrophe tells Sheets "this is text" and is not shown in the cell.
+ */
+function asSheetText(value) {
+  const s = value === null || value === undefined ? '' : String(value);
+  return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+}
+
+function constantTimeEquals(a, b) {
+  const da = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, a);
+  const db = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, b);
+  let diff = 0;
+  for (let i = 0; i < da.length; i++) {
+    diff |= da[i] ^ db[i];
+  }
+  return diff === 0;
 }
 
 function getOrCreateSheet(ss, name, headers) {

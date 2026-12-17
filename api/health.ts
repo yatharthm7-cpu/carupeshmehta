@@ -12,13 +12,10 @@ export default function handler(_req: IncomingMessage, res: VercelResponse) {
   }
   res.setHeader('Cache-Control', 'no-store');
 
+  // Public endpoint: only says the site is up. Which services are configured is
+  // not shared with visitors.
   return res.status(200).json({
     status: 'ok',
     timestamp: new Date().toISOString(),
-    googleSheetsConfigured: Boolean(process.env.GOOGLE_APPS_SCRIPT_URL),
-    webhookSecretConfigured: Boolean(process.env.GOOGLE_APPS_SCRIPT_SECRET),
-    smtpConfigured: Boolean(
-      process.env.SMTP_HOST && process.env.SMTP_PORT && process.env.SMTP_USER && process.env.SMTP_PASS
-    ),
   });
 }

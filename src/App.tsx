@@ -14,6 +14,9 @@ import Footer from './components/Footer';
 import WhatsAppWidget from './components/WhatsAppWidget';
 import ConsultationModal from './components/ConsultationModal';
 import AdminPanel from './components/AdminPanel';
+import ErrorBoundary from './components/ErrorBoundary';
+
+const Safe: React.FC<{ children: React.ReactNode }> = ({ children }) => <ErrorBoundary>{children}</ErrorBoundary>;
 
 const PAGE_TITLES: Record<AppRoute, string> = {
   '/': 'CA Rupesh Mehta & Associates | Chartered Accountants',
@@ -42,27 +45,27 @@ function AppShell() {
   const renderPage = () => {
     switch (currentPath) {
       case '/about':
-        return <About />;
+        return <Safe><About /></Safe>;
       case '/services':
-        return <Services onOpenConsultation={() => setIsConsultationOpen(true)} />;
+        return <Safe><Services onOpenConsultation={() => setIsConsultationOpen(true)} /></Safe>;
       case '/articleship':
-        return <Articleship />;
+        return <Safe><Articleship /></Safe>;
       case '/faq':
-        return <FAQ />;
+        return <Safe><FAQ /></Safe>;
       case '/contact':
-        return <Contact />;
+        return <Safe><Contact /></Safe>;
       case '/admin':
-        return <AdminPanel />;
+        return <Safe><AdminPanel /></Safe>;
       case '/':
       default:
         return (
           <div className="divide-y divide-[#17332A]/12 dark:divide-[#F3F1EA]/12">
-            <Hero onOpenConsultation={() => setIsConsultationOpen(true)} />
-            <About />
-            <Services onOpenConsultation={() => setIsConsultationOpen(true)} />
-            <Articleship />
-            <FAQ />
-            <Contact />
+            <Safe><Hero onOpenConsultation={() => setIsConsultationOpen(true)} /></Safe>
+            <Safe><About /></Safe>
+            <Safe><Services onOpenConsultation={() => setIsConsultationOpen(true)} /></Safe>
+            <Safe><Articleship /></Safe>
+            <Safe><FAQ /></Safe>
+            <Safe><Contact /></Safe>
           </div>
         );
     }
@@ -74,12 +77,12 @@ function AppShell() {
         className="fixed top-0 left-0 right-0 h-1 bg-[#85D334] origin-left z-[100]"
         style={{ scaleX }}
       />
-      <Navigation onOpenConsultation={() => setIsConsultationOpen(true)} />
+      <Safe><Navigation onOpenConsultation={() => setIsConsultationOpen(true)} /></Safe>
       <main className="flex-grow" key={currentPath}>
         {renderPage()}
       </main>
-      <Footer />
-      <WhatsAppWidget />
+      <Safe><Footer /></Safe>
+      <Safe><WhatsAppWidget /></Safe>
       <ConsultationModal
         isOpen={isConsultationOpen}
         onClose={() => setIsConsultationOpen(false)}

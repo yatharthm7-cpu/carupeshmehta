@@ -1,18 +1,26 @@
 import crypto from 'crypto';
 import type { IncomingMessage, ServerResponse } from 'http';
+import { callGoogleScript } from './security.js';
 
 export const ADMIN_COOKIE_NAME = 'rma_admin_session';
 export const ADMIN_OTP_COOKIE_NAME = 'rma_admin_otp';
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
 const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const MIN_SESSION_SECRET_LENGTH = 32;
+
+/**
+ * The signing key must be its own random value. It never falls back to the
+ * admin password or the Apps Script secret, so a stolen cookie can't be used
+ * to guess either of them offline.
+ */
+export function isSessionSecretConfigured(): boolean {
+  return (process.env.ADMIN_SESSION_SECRET?.trim().length || 0) >= MIN_SESSION_SECRET_LENGTH;
+}
 
 function getSigningSecret(): string {
-  const secret =
-    process.env.ADMIN_SESSION_SECRET?.trim() ||
-    process.env.GOOGLE_APPS_SCRIPT_SECRET?.trim() ||
-    process.env.ADMIN_PASSWORD?.trim();
-  if (!secret) {
-    throw new Error('Admin session secret is not configured');
+  const secret = process.env.ADMIN_SESSION_SECRET?.trim();
+  if (!secret || secret.length < MIN_SESSION_SECRET_LENGTH) {
+    throw new Error(`ADMIN_SESSION_SECRET must be set to at least ${MIN_SESSION_SECRET_LENGTH} random characters`);
   }
   return secret;
 }
@@ -26,48 +34,50 @@ export function timingSafeEqualStr(a: string, b: string): boolean {
   return crypto.timingSafeEqual(hashA, hashB);
 }
 
-export function createSessionToken(username: string): string {
-  const payload = Buffer.from(
-    JSON.stringify({
-      sub: username,
-      iat: Date.now(),
-      exp: Date.now() + SESSION_TTL_MS,
-      nonce: crypto.randomBytes(12).toString('hex'),
-    })
-  ).toString('base64url');
-
-  const sig = crypto
-    .createHmac('sha256', getSigningSecret())
-    .update(payload)
-    .digest('base64url');
-
+function signPayload(payloadObj: Record<string, unknown>): string {
+  const payload = Buffer.from(JSON.stringify(payloadObj)).toString('base64url');
+  const sig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
 
-export function verifySessionToken(token: string | undefined): { valid: boolean; username?: string } {
-  if (!token || !token.includes('.')) return { valid: false };
+function readSignedPayload(token: string | undefined): Record<string, any> | null {
+  if (!token || !token.includes('.')) return null;
   const [payload, sig] = token.split('.');
-  if (!payload || !sig) return { valid: false };
-
+  if (!payload || !sig) return null;
   try {
-    const expectedSig = crypto
-      .createHmac('sha256', getSigningSecret())
-      .update(payload)
-      .digest('base64url');
-
-    if (!timingSafeEqualStr(sig, expectedSig)) {
-      return { valid: false };
-    }
-
+    const expectedSig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
+    if (!timingSafeEqualStr(sig, expectedSig)) return null;
     const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (typeof decoded.exp !== 'number' || Date.now() > decoded.exp) {
-      return { valid: false };
-    }
-
-    return { valid: true, username: typeof decoded.sub === 'string' ? decoded.sub : 'admin' };
+    return decoded && typeof decoded === 'object' ? decoded : null;
   } catch {
-    return { valid: false };
+    return null;
   }
+}
+
+/**
+ * `epoch` is the current session epoch from Apps Script. Signing out changes it,
+ * which ends every sign-in issued before.
+ */
+export function createSessionToken(username: string, epoch: string): string {
+  return signPayload({
+    sub: username,
+    iat: Date.now(),
+    exp: Date.now() + SESSION_TTL_MS,
+    ep: epoch,
+    nonce: crypto.randomBytes(12).toString('hex'),
+  });
+}
+
+export function verifySessionToken(token: string | undefined): { valid: boolean; username?: string; epoch?: string } {
+  const decoded = readSignedPayload(token);
+  if (!decoded) return { valid: false };
+  if (typeof decoded.exp !== 'number' || Date.now() > decoded.exp) return { valid: false };
+  if (typeof decoded.ep !== 'string') return { valid: false };
+  return {
+    valid: true,
+    username: typeof decoded.sub === 'string' ? decoded.sub : 'admin',
+    epoch: decoded.ep,
+  };
 }
 
 export function parseCookieHeader(cookieHeader: string | undefined): Record<string, string> {
@@ -78,41 +88,53 @@ export function parseCookieHeader(cookieHeader: string | undefined): Record<stri
     if (idx === -1) continue;
     const key = part.slice(0, idx).trim();
     const val = part.slice(idx + 1).trim();
-    if (key) cookies[key] = decodeURIComponent(val);
+    if (!key) continue;
+    try {
+      cookies[key] = decodeURIComponent(val);
+    } catch {
+      // Ignore malformed cookie values instead of crashing the request
+    }
   }
   return cookies;
 }
 
-export function getAdminSessionFromRequest(req: IncomingMessage): { valid: boolean; username?: string } {
+/** Checks only the cookie's signature and expiry (no network call). */
+export function getAdminSessionFromRequest(req: IncomingMessage): { valid: boolean; username?: string; epoch?: string } {
   const rawCookie = typeof req.headers.cookie === 'string' ? req.headers.cookie : undefined;
   const cookies = parseCookieHeader(rawCookie);
   return verifySessionToken(cookies[ADMIN_COOKIE_NAME]);
 }
 
-export function setAdminSessionCookie(res: ServerResponse, token: string) {
+/**
+ * Full check for protected actions: valid cookie AND not ended by a sign-out.
+ * Fails closed if Apps Script can't be reached.
+ */
+export async function getLiveAdminSession(req: IncomingMessage): Promise<{ valid: boolean; username?: string }> {
+  const session = getAdminSessionFromRequest(req);
+  if (!session.valid) return { valid: false };
+  const json = await callGoogleScript('session_epoch', { action: 'get' }, 10_000);
+  if (!json || typeof json.sessionEpoch !== 'string') return { valid: false };
+  if (!timingSafeEqualStr(String(session.epoch), json.sessionEpoch)) return { valid: false };
+  return { valid: true, username: session.username };
+}
+
+/** Ends every admin sign-in. Returns false if Apps Script couldn't be reached. */
+export async function endAllAdminSessions(): Promise<boolean> {
+  const json = await callGoogleScript('session_epoch', { action: 'bump' }, 10_000);
+  return Boolean(json);
+}
+
+function cookieSecurePart(): string {
   const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
-  const parts = [
-    `${ADMIN_COOKIE_NAME}=${encodeURIComponent(token)}`,
-    'Path=/',
-    'HttpOnly',
-    'SameSite=Strict',
-    `Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
-  ];
-  if (isProd) parts.push('Secure');
-  res.setHeader('Set-Cookie', parts.join('; '));
+  return isProd ? '; Secure' : '';
 }
 
 export function clearAdminSessionCookie(res: ServerResponse) {
-  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
-  const parts = [
-    `${ADMIN_COOKIE_NAME}=`,
-    'Path=/',
-    'HttpOnly',
-    'SameSite=Strict',
-    'Max-Age=0',
-  ];
-  if (isProd) parts.push('Secure');
-  res.setHeader('Set-Cookie', parts.join('; '));
+  const secure = cookieSecurePart();
+  res.setHeader('Set-Cookie', [
+    `${ADMIN_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secure}`,
+    `${ADMIN_OTP_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secure}`,
+  ]);
 }
 
 export function generateSixDigitOtp(): string {
@@ -123,74 +145,63 @@ export function createOtpChallengeToken(username: string, otp: string): string {
   const secret = getSigningSecret();
   const nonce = crypto.randomBytes(12).toString('hex');
   const otpHash = crypto.createHmac('sha256', secret).update(`${otp}:${nonce}`).digest('base64url');
-  const payload = Buffer.from(
-    JSON.stringify({
-      sub: username,
-      otpHash,
-      nonce,
-      exp: Date.now() + OTP_TTL_MS,
-    })
-  ).toString('base64url');
-
-  const sig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
-  return `${payload}.${sig}`;
+  return signPayload({
+    sub: username,
+    otpHash,
+    nonce,
+    exp: Date.now() + OTP_TTL_MS,
+  });
 }
 
+/**
+ * Checks the emailed code against the challenge cookie.
+ * `challengeId` is returned whenever the cookie itself is genuine (even if the
+ * code is wrong) so callers can count attempts and mark the code as used.
+ */
 export function verifyOtpChallengeFromRequest(
   req: IncomingMessage,
   submittedOtp: string
-): { valid: boolean; username?: string; expired?: boolean } {
+): { valid: boolean; username?: string; expired?: boolean; challengeId?: string } {
   const rawCookie = typeof req.headers.cookie === 'string' ? req.headers.cookie : undefined;
   const cookies = parseCookieHeader(rawCookie);
-  const token = cookies[ADMIN_OTP_COOKIE_NAME];
-  if (!token || !token.includes('.')) return { valid: false };
+  const decoded = readSignedPayload(cookies[ADMIN_OTP_COOKIE_NAME]);
+  if (!decoded || typeof decoded.nonce !== 'string') return { valid: false };
 
-  const [payload, sig] = token.split('.');
-  if (!payload || !sig) return { valid: false };
+  const challengeId = decoded.nonce;
+  if (typeof decoded.exp !== 'number' || Date.now() > decoded.exp) {
+    return { valid: false, expired: true, challengeId };
+  }
 
   try {
-    const secret = getSigningSecret();
-    const expectedSig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
-    if (!timingSafeEqualStr(sig, expectedSig)) return { valid: false };
-
-    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (typeof decoded.exp !== 'number' || Date.now() > decoded.exp) {
-      return { valid: false, expired: true };
-    }
-
     const expectedOtpHash = crypto
-      .createHmac('sha256', secret)
-      .update(`${submittedOtp.trim()}:${decoded.nonce}`)
+      .createHmac('sha256', getSigningSecret())
+      .update(`${submittedOtp.trim()}:${challengeId}`)
       .digest('base64url');
 
     if (!timingSafeEqualStr(String(decoded.otpHash || ''), expectedOtpHash)) {
-      return { valid: false };
+      return { valid: false, challengeId };
     }
-
-    return { valid: true, username: typeof decoded.sub === 'string' ? decoded.sub : 'admin' };
+    return { valid: true, username: typeof decoded.sub === 'string' ? decoded.sub : 'admin', challengeId };
   } catch {
-    return { valid: false };
+    return { valid: false, challengeId };
   }
 }
 
 export function setOtpChallengeCookie(res: ServerResponse, token: string) {
-  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
-  const parts = [
-    `${ADMIN_OTP_COOKIE_NAME}=${encodeURIComponent(token)}`,
-    'Path=/',
-    'HttpOnly',
-    'SameSite=Strict',
-    `Max-Age=${Math.floor(OTP_TTL_MS / 1000)}`,
-  ];
-  if (isProd) parts.push('Secure');
-  res.setHeader('Set-Cookie', parts.join('; '));
+  res.setHeader(
+    'Set-Cookie',
+    `${ADMIN_OTP_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${Math.floor(
+      OTP_TTL_MS / 1000
+    )}${cookieSecurePart()}`
+  );
 }
 
 export function setSessionAndClearOtpCookies(res: ServerResponse, sessionToken: string) {
-  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
-  const securePart = isProd ? '; Secure' : '';
+  const secure = cookieSecurePart();
   res.setHeader('Set-Cookie', [
-    `${ADMIN_COOKIE_NAME}=${encodeURIComponent(sessionToken)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}${securePart}`,
-    `${ADMIN_OTP_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${securePart}`,
+    `${ADMIN_COOKIE_NAME}=${encodeURIComponent(sessionToken)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${Math.floor(
+      SESSION_TTL_MS / 1000
+    )}${secure}`,
+    `${ADMIN_OTP_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secure}`,
   ]);
 }

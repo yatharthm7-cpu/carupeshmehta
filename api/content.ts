@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { SECURITY_HEADERS, createRateLimiter, isAllowedOrigin } from '../lib/security.js';
-import { getAdminSessionFromRequest } from '../lib/adminAuth.js';
+import { SECURITY_HEADERS, createRateLimiter, isAllowedOrigin, callGoogleScript } from '../lib/security.js';
+import { getLiveAdminSession } from '../lib/adminAuth.js';
+import { siteContentSchema, describeContentIssues } from '../lib/siteContentSchema.js';
 
 type VercelRequest = IncomingMessage & {
   body?: unknown;
@@ -29,36 +30,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.setHeader(header, value);
   }
 
-  const scriptUrl = process.env.GOOGLE_APPS_SCRIPT_URL?.trim();
-  const secret = process.env.GOOGLE_APPS_SCRIPT_SECRET?.trim() || '';
-
   // Public GET: returns published website content overrides
   if (req.method === 'GET') {
-    if (!scriptUrl) {
+    const json = await callGoogleScript('get_content', {}, 10_000);
+    if (!json || !json.content) {
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json({ content: null, source: 'default' });
     }
 
-    try {
-      const response = await fetch(scriptUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        redirect: 'follow',
-        signal: AbortSignal.timeout(10_000),
-        body: JSON.stringify({ secret, type: 'get_content' }),
-      });
-
-      const text = await response.text();
-      const json = JSON.parse(text);
-      res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
-      return res.status(200).json({
-        content: json?.content || null,
-        source: json?.content ? 'sheets' : 'default',
-      });
-    } catch {
+    // Never hand the browser content the site can't display; fall back to defaults instead.
+    const parsed = siteContentSchema.safeParse(json.content);
+    if (!parsed.success) {
+      console.error('Stored site content is invalid, serving defaults:', describeContentIssues(parsed.error));
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json({ content: null, source: 'default' });
     }
+
+    res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
+    return res.status(200).json({ content: parsed.data, source: 'sheets' });
   }
 
   // Protected POST: saves updated website content (requires valid HttpOnly admin session)
@@ -70,7 +59,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(403).json({ error: 'Forbidden origin' });
     }
 
-    const session = getAdminSessionFromRequest(req);
+    const session = await getLiveAdminSession(req);
     if (!session.valid) {
       return res.status(401).json({ error: 'Unauthorized. Please sign in as admin.' });
     }
@@ -96,44 +85,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: 'Invalid content payload' });
     }
 
-    const serialized = JSON.stringify(content);
+    const parsed = siteContentSchema.safeParse(content);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: `Not saved. Please fix: ${describeContentIssues(parsed.error)}`,
+      });
+    }
+
+    const serialized = JSON.stringify(parsed.data);
     if (serialized.length > 200_000) {
       return res.status(413).json({ error: 'Content payload is too large (max 200 KB).' });
     }
 
-    if (!scriptUrl) {
-      return res.status(503).json({
-        error: 'GOOGLE_APPS_SCRIPT_URL is not configured in Vercel Environment Variables.',
-      });
+    const saved = await callGoogleScript('save_content', { contentJson: serialized });
+    if (!saved) {
+      return res.status(502).json({ error: 'Could not save content right now. Please try again later.' });
     }
 
-    try {
-      const response = await fetch(scriptUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        redirect: 'follow',
-        signal: AbortSignal.timeout(15_000),
-        body: JSON.stringify({
-          secret,
-          type: 'save_content',
-          contentJson: serialized,
-        }),
-      });
-
-      const text = await response.text();
-      const json = JSON.parse(text);
-      if (!response.ok || json?.success === false) {
-        return res.status(502).json({
-          error: json?.error || 'Google Apps Script could not save content. Make sure Code.gs is updated and redeployed.',
-        });
-      }
-
-      return res.status(200).json({ success: true });
-    } catch {
-      return res.status(502).json({
-        error: 'Could not reach Google Sheets storage. Ensure the updated Code.gs is deployed as a New Version.',
-      });
-    }
+    return res.status(200).json({ success: true });
   }
 
   res.setHeader('Allow', 'GET, POST');

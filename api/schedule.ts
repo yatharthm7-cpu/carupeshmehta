@@ -108,7 +108,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(502).json({
           success: false,
           delivered: false,
-          error: 'Could not reach Google Sheets webhook. Please check Apps Script deployment access and secret.',
+          error: 'We could not save your request right now. Please try again later or contact us directly.',
         });
       }
     }
