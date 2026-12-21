@@ -10,6 +10,7 @@ import {
   isAllowedOrigin,
   createMailTransporter,
   forwardToGoogleScript,
+  checkSharedRateLimit,
 } from '../lib/security.js';
 
 type VercelRequest = IncomingMessage & {
@@ -59,6 +60,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { allowed, retryAfterSeconds } = checkRateLimit(`articleship:${clientIp}`);
   if (!allowed) {
     res.setHeader('Retry-After', String(retryAfterSeconds));
+    return res.status(429).json({ error: 'Too many requests. Please try again later.' });
+  }
+
+  // Shared across every server copy. If the counter is unreachable, the form stays
+  // open (the per-copy limit above still applies) so real applicants can always apply.
+  const shared = await checkSharedRateLimit([
+    { key: `articleship-ip:${clientIp}`, max: 5, windowSeconds: 15 * 60 },
+    { key: 'articleship-all', max: 100, windowSeconds: 60 * 60 },
+  ]);
+  if (shared.available && !shared.allowed) {
+    res.setHeader('Retry-After', String(shared.retryAfterSeconds));
     return res.status(429).json({ error: 'Too many requests. Please try again later.' });
   }
 

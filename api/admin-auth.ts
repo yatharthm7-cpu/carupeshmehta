@@ -13,6 +13,8 @@ import {
   getLiveAdminSession,
   endAllAdminSessions,
   isSessionSecretConfigured,
+  isAdminPasswordConfigured,
+  verifyAdminPassword,
   clearAdminSessionCookie,
   generateSixDigitOtp,
   createOtpChallengeToken,
@@ -62,7 +64,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
   const host = typeof req.headers.host === 'string' ? req.headers.host : undefined;
-  const adminConfigured = Boolean(process.env.ADMIN_PASSWORD?.trim()) && isSessionSecretConfigured();
+  const adminConfigured = isAdminPasswordConfigured() && isSessionSecretConfigured();
 
   // Check current session
   if (req.method === 'GET') {
@@ -96,9 +98,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(403).json({ error: 'Forbidden origin' });
     }
 
-    const configuredPassword = process.env.ADMIN_PASSWORD?.trim();
-    if (!configuredPassword || !isSessionSecretConfigured()) {
-      console.error('Admin login disabled: set ADMIN_PASSWORD and ADMIN_SESSION_SECRET (32+ random characters).');
+    if (!isAdminPasswordConfigured() || !isSessionSecretConfigured()) {
+      console.error(
+        'Admin login disabled: set ADMIN_PASSWORD_HASH (or ADMIN_PASSWORD) and ADMIN_SESSION_SECRET (32+ random characters).'
+      );
       return res.status(503).json({ error: UNAVAILABLE });
     }
 
@@ -195,7 +198,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const expectedUsername = process.env.ADMIN_USERNAME?.trim() || 'admin';
     const userOk = timingSafeEqualStr(username.trim().toLowerCase(), expectedUsername.toLowerCase());
-    const passOk = timingSafeEqualStr(password, configuredPassword);
+    const passOk = verifyAdminPassword(password);
 
     if (!userOk || !passOk) {
       return res.status(401).json({ error: 'Invalid username or password.' });

@@ -34,6 +34,52 @@ export function timingSafeEqualStr(a: string, b: string): boolean {
   return crypto.timingSafeEqual(hashA, hashB);
 }
 
+/**
+ * Admin password check.
+ * Preferred: ADMIN_PASSWORD_HASH = "scrypt$N$r$p$salt$hash" (made by scripts/hash-admin-password.mjs),
+ * so the real password is never stored anywhere. ADMIN_PASSWORD (plain text) still works as a fallback.
+ */
+const SCRYPT_MAXMEM = 128 * 1024 * 1024;
+
+export function isAdminPasswordConfigured(): boolean {
+  return Boolean(process.env.ADMIN_PASSWORD_HASH?.trim() || process.env.ADMIN_PASSWORD?.trim());
+}
+
+export function verifyAdminPassword(password: string): boolean {
+  const stored = process.env.ADMIN_PASSWORD_HASH?.trim();
+  if (stored) {
+    const parts = stored.split('$');
+    if (parts.length !== 6 || parts[0] !== 'scrypt') {
+      console.error('ADMIN_PASSWORD_HASH is not in the expected scrypt$N$r$p$salt$hash format.');
+      return false;
+    }
+    const [, nStr, rStr, pStr, saltB64, hashB64] = parts;
+    const N = Number(nStr);
+    const r = Number(rStr);
+    const p = Number(pStr);
+    if (!Number.isInteger(N) || !Number.isInteger(r) || !Number.isInteger(p) || N < 16384) {
+      console.error('ADMIN_PASSWORD_HASH has invalid scrypt parameters.');
+      return false;
+    }
+    try {
+      const expected = Buffer.from(hashB64, 'base64url');
+      const actual = crypto.scryptSync(password, Buffer.from(saltB64, 'base64url'), expected.length, {
+        N,
+        r,
+        p,
+        maxmem: SCRYPT_MAXMEM,
+      });
+      return expected.length >= 32 && crypto.timingSafeEqual(actual, expected);
+    } catch {
+      return false;
+    }
+  }
+
+  const plain = process.env.ADMIN_PASSWORD?.trim();
+  if (!plain) return false;
+  return timingSafeEqualStr(password, plain);
+}
+
 function signPayload(payloadObj: Record<string, unknown>): string {
   const payload = Buffer.from(JSON.stringify(payloadObj)).toString('base64url');
   const sig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
