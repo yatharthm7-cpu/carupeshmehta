@@ -1,24 +1,34 @@
-import express, { Request, Response, NextFunction } from 'express';
+import express, { Request, Response, NextFunction, RequestHandler } from 'express';
 import path from 'path';
-import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
 import {
   contactSchema,
-  scheduleSchema,
-  articleshipSchema,
   sanitizeHeader,
   sanitizeText,
-  sanitizeFilename,
-  normalizeToDDMMYYYY,
   SECURITY_HEADERS,
   PRODUCTION_CSP,
   createRateLimiter,
   isAllowedOrigin,
   createMailTransporter,
-  forwardToGoogleScript,
 } from './lib/security.js';
+// The same handlers Vercel runs, so a Node host behaves exactly like the Vercel deployment.
+import adminAuthHandler from './api/admin-auth.js';
+import contentHandler from './api/content.js';
+import submissionsHandler from './api/submissions.js';
+import scheduleHandler from './api/schedule.js';
+import articleshipHandler from './api/articleship.js';
+import healthHandler from './api/health.js';
 
 dotenv.config();
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type ApiHandler = (req: any, res: any) => unknown;
+
+function mountHandler(handler: ApiHandler): RequestHandler {
+  return (req, res, next) => {
+    Promise.resolve(handler(req, res)).catch(next);
+  };
+}
 
 async function startServer() {
   const app = express();
@@ -36,6 +46,12 @@ async function startServer() {
     }
     if (isProduction) {
       res.setHeader('Content-Security-Policy', PRODUCTION_CSP);
+    }
+    if (_req.path === '/admin' || _req.path.startsWith('/admin/')) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      res.setHeader('Cache-Control', 'no-store');
+    } else if (_req.path.startsWith('/api/')) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     }
     next();
   });
@@ -74,11 +90,7 @@ async function startServer() {
   }
   const FIRM_EMAIL = process.env.FIRM_EMAIL || 'admin@carupeshmehta.com';
 
-  // Health check endpoint
-  app.get('/api/health', (_req: Request, res: Response) => {
-    res.setHeader('Cache-Control', 'no-store');
-    res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
-  });
+  app.get('/api/health', mountHandler(healthHandler));
 
   app.post('/api/contact', smallJsonParser, guardApiPost, async (req: Request, res: Response) => {
     try {
@@ -121,153 +133,14 @@ async function startServer() {
     }
   });
 
-  app.post('/api/schedule', smallJsonParser, guardApiPost, async (req: Request, res: Response) => {
-    try {
-      const parsed = scheduleSchema.safeParse(req.body);
-      if (!parsed.success) {
-        return res.status(400).json({
-          error: 'Invalid input',
-          details: parsed.error.issues.map((i) => i.message),
-        });
-      }
-
-      const { name, email, phone, date, time, serviceType, website } = parsed.data;
-
-      // Honeypot triggered: silently accept without sending email
-      if (website && website.trim().length > 0) {
-        return res.status(200).json({ success: true });
-      }
-
-      const safeName = sanitizeHeader(name);
-      const safeEmail = sanitizeHeader(email);
-      const safePhone = sanitizeHeader(phone || 'Not provided');
-      const safeDate = sanitizeHeader(normalizeToDDMMYYYY(date));
-      const safeTime = sanitizeHeader(time);
-      const safeService = sanitizeHeader(serviceType);
-
-      const sheetsResult = await forwardToGoogleScript('consultation', {
-        name: safeName,
-        email: safeEmail,
-        phone: safePhone,
-        serviceType: safeService,
-        date: safeDate,
-        time: safeTime,
-      });
-
-      if (sheetsResult.configured && !sheetsResult.ok) {
-        console.error('Google Sheets consultation forward failed:', sheetsResult.error);
-      }
-
-      if (transporter) {
-        await transporter.sendMail({
-          from: `"Website Consultation Booking" <${process.env.SMTP_USER}>`,
-          to: FIRM_EMAIL,
-          replyTo: safeEmail,
-          subject: `New Consultation Request: ${safeService}`,
-          text: [
-            `Name: ${safeName}`,
-            `Email: ${safeEmail}`,
-            `Phone: ${safePhone}`,
-            `Service Interest: ${safeService}`,
-            `Preferred Date: ${safeDate}`,
-            `Preferred Time: ${safeTime}`,
-          ].join('\n'),
-        });
-      } else if (!sheetsResult.configured) {
-        console.info(`[Fallback Schedule] Received booking request for ${safeService}`);
-      }
-
-      return res.status(200).json({ success: true, delivered: Boolean(sheetsResult.ok || transporter) });
-    } catch (error) {
-      console.error('Error in /api/schedule:', error instanceof Error ? error.message : 'Unknown error');
-      return res.status(500).json({ error: 'Unable to process request right now' });
-    }
-  });
-
-  app.post('/api/articleship', articleshipJsonParser, guardApiPost, async (req: Request, res: Response) => {
-    try {
-      const parsed = articleshipSchema.safeParse(req.body);
-      if (!parsed.success) {
-        return res.status(400).json({
-          error: 'Invalid application details',
-          details: parsed.error.issues.map((i) => i.message),
-        });
-      }
-
-      const data = parsed.data;
-      if (data.website && data.website.trim().length > 0) {
-        return res.status(200).json({ success: true });
-      }
-
-      const safeName = sanitizeHeader(data.fullName);
-      const safeEmail = sanitizeHeader(data.email);
-      const safePhone = sanitizeHeader(data.phone);
-      const safeJoining = sanitizeHeader(normalizeToDDMMYYYY(data.preferredJoiningDate));
-      const safeFilename = sanitizeFilename(data.resumeFileName);
-      const safeAddress = sanitizeText(data.address);
-      const safeVision5to15 = sanitizeText(data.careerVision5to15 || '');
-      const safeVision15to20 = sanitizeText(data.careerVision15to20 || '');
-      const areas = data.areasOfInterest
-        .map((area) => (area === 'Other' && data.otherInterest ? `Other: ${sanitizeHeader(data.otherInterest)}` : sanitizeHeader(area)))
-        .join(', ');
-
-      const sheetsResult = await forwardToGoogleScript('articleship', {
-        fullName: safeName,
-        phone: safePhone,
-        email: safeEmail,
-        address: safeAddress,
-        areasOfInterest: areas,
-        careerVision5to15: safeVision5to15,
-        careerVision15to20: safeVision15to20,
-        preferredJoiningDate: safeJoining,
-        resumeFileName: safeFilename,
-        resumeMimeType: data.resumeMimeType,
-        resumeBase64: data.resumeBase64,
-      });
-
-      if (sheetsResult.configured && !sheetsResult.ok) {
-        console.error('Google Sheets articleship forward failed:', sheetsResult.error);
-      }
-
-      if (transporter) {
-        await transporter.sendMail({
-          from: `"Articleship Application" <${process.env.SMTP_USER}>`,
-          to: FIRM_EMAIL,
-          replyTo: safeEmail,
-          subject: `New Articleship Application: ${safeName}`,
-          text: [
-            `Full Name: ${safeName}`,
-            `Phone Number: ${safePhone}`,
-            `Email: ${safeEmail}`,
-            `Address: ${safeAddress}`,
-            `Areas of Interest: ${areas}`,
-            `Preferred Joining Date: ${safeJoining}`,
-            '',
-            `Where do you see yourself in the professional career after 5-15 years?`,
-            safeVision5to15 || 'Not provided',
-            '',
-            `Where do you see yourself after 15-20 years?`,
-            safeVision15to20 || 'Not provided',
-          ].join('\n'),
-          attachments: [
-            {
-              filename: safeFilename,
-              content: Buffer.from(data.resumeBase64, 'base64'),
-              contentType: data.resumeMimeType,
-            },
-          ],
-        });
-      } else if (!sheetsResult.configured) {
-        console.info(`[Fallback Articleship] Received application from ${safeName} (${safeFilename})`);
-      }
-
-      return res.status(200).json({ success: true, delivered: Boolean(sheetsResult.ok || transporter) });
-    } catch (error) {
-      console.error('Error in /api/articleship:', error instanceof Error ? error.message : 'Unknown error');
-      return res.status(500).json({ error: 'Unable to process application right now' });
-    }
-  });
-
+  // Shared handlers (identical to the Vercel functions in /api)
+  const adminJsonParser = express.json({ limit: '16kb', strict: true });
+  const contentJsonParser = express.json({ limit: '256kb', strict: true });
+  app.all('/api/admin-auth', adminJsonParser, mountHandler(adminAuthHandler));
+  app.all('/api/content', contentJsonParser, mountHandler(contentHandler));
+  app.all('/api/submissions', mountHandler(submissionsHandler));
+  app.all('/api/schedule', smallJsonParser, mountHandler(scheduleHandler));
+  app.all('/api/articleship', articleshipJsonParser, mountHandler(articleshipHandler));
   // Catch-all for unknown /api/* routes (return JSON 404 instead of index.html)
   app.all('/api/*', (_req: Request, res: Response) => {
     res.status(404).json({ error: 'API route not found' });
@@ -284,6 +157,7 @@ async function startServer() {
 
   // Vite middleware for development or static build in production
   if (!isProduction) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
