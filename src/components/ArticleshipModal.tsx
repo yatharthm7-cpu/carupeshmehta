@@ -20,22 +20,12 @@ import {
   formatISOToDDMMYYYY,
   parseDateToISO,
 } from '../../lib/holidays';
+import { useSiteContent } from '../SiteContentContext';
 
 interface ArticleshipModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
-const AREA_OPTIONS = [
-  'Accounting',
-  'GST',
-  'Income Tax',
-  'Audit',
-  'TDS',
-  'International Taxation',
-  'FEMA',
-  'Appellate work - IT and GST',
-] as const;
 
 const ALLOWED_TYPES = [
   'application/pdf',
@@ -55,6 +45,9 @@ function getTomorrowISOString(): string {
 
 export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalProps) {
   const minJoiningDateISO = useMemo(() => getTomorrowISOString(), []);
+  const { content } = useSiteContent();
+  const fa = content.forms; // editable in /admin → Forms
+  const areaOptions = fa.articleshipAreas.filter((a) => a.trim() !== '' && a !== 'Other');
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -349,17 +342,17 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
             {/* Header */}
             <div className="mb-6 pr-8">
               <span className="inline-block text-[10px] tracking-[0.25em] uppercase font-bold bg-[#17332A] text-[#85D334] dark:bg-[#85D334] dark:text-[#17332A] px-3 py-1 rounded-full mb-3">
-                Careers &amp; Opportunities
+                {fa.articleshipBadge}
               </span>
               <h3
                 id="articleship-modal-title"
                 className="text-2xl sm:text-3xl font-black tracking-tight uppercase text-[#17332A] dark:text-[#F3F1EA]"
               >
-                Articleship Application Form
+                {fa.articleshipTitle}
               </h3>
-              <p className="text-xs text-[#17332A]/75 dark:text-[#F3F1EA]/75 mt-1">
-                Fields marked with <span className="text-red-600 dark:text-[#85D334] font-bold">*</span> are compulsory.
-              </p>
+              {fa.articleshipIntro.trim() && (
+                <p className="text-xs text-[#17332A]/75 dark:text-[#F3F1EA]/75 mt-1">{fa.articleshipIntro}</p>
+              )}
             </div>
 
             {submitted ? (
@@ -368,7 +361,7 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
                   <div className="flex items-center gap-3 mb-4">
                     <CheckCircle2 className="w-6 h-6 text-[#85D334] shrink-0" />
                     <h4 className="text-lg font-bold uppercase tracking-wider">
-                      Application Submitted
+                      {fa.articleshipSuccessTitle}
                     </h4>
                   </div>
                   <div className="space-y-2 text-xs font-mono text-[#F3F1EA]/85">
@@ -532,7 +525,7 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
                     Areas of Interests <span className="text-red-600 dark:text-[#85D334]">*</span>
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {AREA_OPTIONS.map((area) => {
+                    {areaOptions.map((area) => {
                       const checked = areasOfInterest.includes(area);
                       return (
                         <label
@@ -604,7 +597,7 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
                 {/* Where do you see yourself after 15-20 years? (Optional) */}
                 <div>
                   <label htmlFor="art-vision-15-20" className="block text-[10px] tracking-[0.18em] font-bold uppercase text-[#17332A]/85 dark:text-[#85D334] mb-1.5">
-                    Where do you see yourself after 15-20 years? <span className="opacity-60 font-normal">(Optional)</span>
+                    {fa.articleshipVisionLongLabel} <span className="opacity-60 font-normal">(Optional)</span>
                   </label>
                   <textarea
                     id="art-vision-15-20"
@@ -619,7 +612,7 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
                 {/* Where do you see yourself in the professional career after 5-15 years? (Optional) */}
                 <div>
                   <label htmlFor="art-vision-5-15" className="block text-[10px] tracking-[0.18em] font-bold uppercase text-[#17332A]/85 dark:text-[#85D334] mb-1.5">
-                    Where do you see yourself in the professional career after 5-15 years? <span className="opacity-60 font-normal">(Optional)</span>
+                    {fa.articleshipVisionMidLabel} <span className="opacity-60 font-normal">(Optional)</span>
                   </label>
                   <textarea
                     id="art-vision-5-15"
@@ -721,7 +714,7 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
                   disabled={submitting}
                   className="w-full py-4 bg-[#17332A] hover:bg-[#85D334] text-[#F3F1EA] hover:text-[#17332A] dark:bg-[#85D334] dark:hover:bg-[#74BE29] dark:text-[#17332A] text-xs tracking-[0.2em] font-black uppercase rounded-sm transition-all duration-300 cursor-pointer disabled:opacity-60"
                 >
-                  {submitting ? 'Submitting Application...' : 'Submit Articleship Application'}
+                  {submitting ? 'Submitting Application...' : fa.articleshipSubmitLabel}
                 </button>
               </form>
             )}

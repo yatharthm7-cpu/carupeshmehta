@@ -21,8 +21,27 @@ import {
   type SiteContent,
 } from '../SiteContentContext';
 
-type AdminTab = 'submissions' | 'hero' | 'about' | 'industries' | 'services' | 'articleship' | 'faq' | 'contact';
+type AdminTab = 'submissions' | 'hero' | 'about' | 'industries' | 'services' | 'articleship' | 'faq' | 'contact' | 'forms';
 type SubmissionRow = Record<string, string>;
+
+/**
+ * "One per line" boxes keep blank lines while typing (so Enter works);
+ * blank entries are removed here, just before publishing.
+ */
+function withoutBlankLines<T>(value: T): T {
+  if (Array.isArray(value)) {
+    const items = value.map((item) => withoutBlankLines(item));
+    return (items.every((item) => typeof item === 'string')
+      ? items.filter((item) => (item as string).trim() !== '')
+      : items) as T;
+  }
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, withoutBlankLines(v)])
+    ) as T;
+  }
+  return value;
+}
 
 export default function AdminPanel() {
   const { content, updateContentState } = useSiteContent();
@@ -175,12 +194,13 @@ export default function AdminPanel() {
   const handleSave = async () => {
     setSaving(true);
     setSaveMessage(null);
+    const cleaned = withoutBlankLines(draft);
     try {
       const res = await fetch('/api/content', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify({ content: draft }),
+        body: JSON.stringify({ content: cleaned }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
@@ -192,7 +212,7 @@ export default function AdminPanel() {
         setSaveMessage({ type: 'err', text: data.error || 'Could not save changes.' });
         return;
       }
-      updateContentState(draft);
+      updateContentState(cleaned);
       setSaveMessage({
         type: 'ok',
         text: 'Published! All changes are saved and live across the website.',
@@ -351,7 +371,22 @@ export default function AdminPanel() {
     { id: 'articleship', label: 'Articleship' },
     { id: 'faq', label: 'FAQ' },
     { id: 'contact', label: 'Contact & Footer' },
+    { id: 'forms', label: 'Forms' },
   ];
+
+  const setForms = (patch: Partial<SiteContent['forms']>) =>
+    setDraft({ ...draft, forms: { ...draft.forms, ...patch } });
+
+  const formText = (key: keyof SiteContent['forms'], label: string) => (
+    <div>
+      <label className={labelCls}>{label}</label>
+      <input
+        className={inputCls}
+        value={draft.forms[key] as string}
+        onChange={(e) => setForms({ [key]: e.target.value })}
+      />
+    </div>
+  );
 
   const filterRows = (rows: SubmissionRow[]) => {
     const q = subSearch.trim().toLowerCase();
@@ -1034,7 +1069,7 @@ export default function AdminPanel() {
                         const next = [...draft.services.items];
                         next[idx] = {
                           ...next[idx],
-                          details: e.target.value.split('\n').filter((line) => line.trim() !== ''),
+                          details: e.target.value.split('\n'),
                         };
                         setDraft({ ...draft, services: { ...draft.services, items: next } });
                       }}
@@ -1126,11 +1161,65 @@ export default function AdminPanel() {
                       ...draft,
                       articleship: {
                         ...draft.articleship,
-                        points: e.target.value.split('\n').filter((line) => line.trim() !== ''),
+                        points: e.target.value.split('\n'),
                       },
                     })
                   }
                 />
+              </div>
+            </div>
+          )}
+
+          {/* TAB: FORMS */}
+          {activeTab === 'forms' && (
+            <div className="space-y-4">
+              <p className="text-xs font-mono text-[#17332A]/70 dark:text-[#F3F1EA]/65">
+                Wording and choices shown in the website's forms. The Hindi page keeps its own translations.
+                Required fields, date rules and appointment hours (11 AM – 6 PM, Mon–Sat) are fixed for safety.
+              </p>
+
+              <h2 className="text-lg font-black uppercase tracking-wider">Book Consultation form</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {formText('consultationBadge', 'Small label above title')}
+                {formText('consultationTitle', 'Form title')}
+              </div>
+              {formText('consultationHoursNote', 'Hours note under the title')}
+              <div>
+                <label className={labelCls}>Services to choose from (one per line)</label>
+                <textarea
+                  rows={6}
+                  className={inputCls}
+                  value={draft.forms.consultationServices.join('\n')}
+                  onChange={(e) => setForms({ consultationServices: e.target.value.split('\n') })}
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {formText('consultationSubmitLabel', 'Submit button text')}
+                {formText('consultationSuccessTitle', 'Message after booking')}
+              </div>
+
+              <h2 className="text-lg font-black uppercase tracking-wider pt-4 border-t border-[#17332A]/15 dark:border-[#F3F1EA]/15">
+                Articleship application form
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {formText('articleshipBadge', 'Small label above title')}
+                {formText('articleshipTitle', 'Form title')}
+              </div>
+              {formText('articleshipIntro', 'Note under the title (leave empty to hide)')}
+              <div>
+                <label className={labelCls}>Areas of interest (one per line; "Other" with a text box is always added)</label>
+                <textarea
+                  rows={8}
+                  className={inputCls}
+                  value={draft.forms.articleshipAreas.join('\n')}
+                  onChange={(e) => setForms({ articleshipAreas: e.target.value.split('\n') })}
+                />
+              </div>
+              {formText('articleshipVisionLongLabel', 'Question: long-term vision (optional answer)')}
+              {formText('articleshipVisionMidLabel', 'Question: mid-term career goals (optional answer)')}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {formText('articleshipSubmitLabel', 'Submit button text')}
+                {formText('articleshipSuccessTitle', 'Message after applying')}
               </div>
             </div>
           )}
@@ -1266,7 +1355,7 @@ export default function AdminPanel() {
                         ...draft,
                         footer: {
                           ...draft.footer,
-                          managementServices: e.target.value.split('\n').filter((l) => l.trim() !== ''),
+                          managementServices: e.target.value.split('\n'),
                         },
                       })
                     }
@@ -1283,7 +1372,7 @@ export default function AdminPanel() {
                         ...draft,
                         footer: {
                           ...draft.footer,
-                          statutoryServices: e.target.value.split('\n').filter((l) => l.trim() !== ''),
+                          statutoryServices: e.target.value.split('\n'),
                         },
                       })
                     }

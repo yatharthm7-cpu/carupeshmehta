@@ -126,6 +126,27 @@ export const siteContentSchema = z.object({
     })
     .partial()
     .optional(),
+  forms: z
+    .object({
+      consultationBadge: shortText,
+      consultationTitle: shortText,
+      consultationHoursNote: shortText,
+      // The booking API accepts service names of 2-120 characters.
+      consultationServices: z.array(z.string().max(120, 'Each consultation service must be 120 characters or fewer')).max(20),
+      consultationSubmitLabel: shortText,
+      consultationSuccessTitle: shortText,
+      articleshipBadge: shortText,
+      articleshipTitle: shortText,
+      articleshipIntro: shortText,
+      // The articleship API accepts up to 10 chosen areas of 80 characters each.
+      articleshipAreas: z.array(z.string().max(80, 'Each area of interest must be 80 characters or fewer')).max(20),
+      articleshipVisionLongLabel: shortText,
+      articleshipVisionMidLabel: shortText,
+      articleshipSubmitLabel: shortText,
+      articleshipSuccessTitle: shortText,
+    })
+    .partial()
+    .optional(),
 });
 
 export type ValidSiteContent = z.infer<typeof siteContentSchema>;

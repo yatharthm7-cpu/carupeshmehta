@@ -107,7 +107,32 @@ export interface SiteContent {
     disclaimer: string;
     copyrightName: string;
   };
+  forms: {
+    consultationBadge: string;
+    consultationTitle: string;
+    consultationHoursNote: string;
+    consultationServices: string[];
+    consultationSubmitLabel: string;
+    consultationSuccessTitle: string;
+    articleshipBadge: string;
+    articleshipTitle: string;
+    articleshipIntro: string;
+    articleshipAreas: string[];
+    articleshipVisionLongLabel: string;
+    articleshipVisionMidLabel: string;
+    articleshipSubmitLabel: string;
+    articleshipSuccessTitle: string;
+  };
 }
+
+/** Built-in consultation service list (English); the Hindi page translates these when unchanged. */
+export const DEFAULT_CONSULTATION_SERVICES = [
+  'Taxation & Compliance',
+  'Appellate & GSTAT Work',
+  'Auditing',
+  'Business Set-up & Advisory',
+  'Other Advisory Inquiry',
+];
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   brand: {
@@ -369,7 +394,39 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       'Disclaimer: In accordance with the ICAI Website Guidelines and the 13th Edition of the ICAI Code of Ethics (2026), this website operates on a pull-model basis for providing factual information upon user request. Exclusive Chartered Accountancy services (including statutory audit and attestation) remain strictly pull-only and are not solicited or advertised.',
     copyrightName: 'CA Rupesh Mehta & Associates',
   },
+  forms: {
+    consultationBadge: 'Appointment Desk',
+    consultationTitle: 'Book Consultation',
+    consultationHoursNote: 'Mon – Sat, 11:00 AM to 6:00 PM (Closed on Sundays & Public Holidays).',
+    consultationServices: DEFAULT_CONSULTATION_SERVICES,
+    consultationSubmitLabel: 'Confirm Consultation',
+    consultationSuccessTitle: 'Consultation Booked Successfully',
+    articleshipBadge: 'Careers & Opportunities',
+    articleshipTitle: 'Articleship Application Form',
+    articleshipIntro: 'Fields marked with * are compulsory.',
+    articleshipAreas: [
+      'Accounting',
+      'GST',
+      'Income Tax',
+      'Audit',
+      'TDS',
+      'International Taxation',
+      'FEMA',
+      'Appellate work - IT and GST',
+    ],
+    articleshipVisionLongLabel: 'Where do you see yourself after 15-20 years?',
+    articleshipVisionMidLabel: 'Where do you see yourself in the professional career after 5-15 years?',
+    articleshipSubmitLabel: 'Submit Articleship Application',
+    articleshipSuccessTitle: 'Application Submitted',
+  },
 };
+
+/** Drops blank entries from a list; falls back to the default when nothing is left. */
+function cleanList(list: unknown, fallback: string[]): string[] {
+  if (!Array.isArray(list)) return fallback;
+  const cleaned = list.filter((item): item is string => typeof item === 'string' && item.trim() !== '');
+  return cleaned.length ? cleaned : fallback;
+}
 
 function mergeContent(base: SiteContent, override: Partial<SiteContent> | null | undefined): SiteContent {
   if (!override || typeof override !== 'object') return base;
@@ -420,6 +477,12 @@ function mergeContent(base: SiteContent, override: Partial<SiteContent> | null |
       statutoryServices: Array.isArray(override.footer?.statutoryServices)
         ? override.footer.statutoryServices
         : base.footer.statutoryServices,
+    },
+    forms: {
+      ...base.forms,
+      ...(override.forms || {}),
+      consultationServices: cleanList(override.forms?.consultationServices, base.forms.consultationServices),
+      articleshipAreas: cleanList(override.forms?.articleshipAreas, base.forms.articleshipAreas),
     },
   };
 }

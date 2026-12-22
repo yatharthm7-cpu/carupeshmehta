@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Calendar, Clock, User, Mail, Phone, Briefcase, CheckCircle2, Send, AlertCircle } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
+import { useSiteContent, DEFAULT_CONSULTATION_SERVICES } from '../SiteContentContext';
 import {
   CONSULTATION_TIME_SLOTS,
   getTodayDateString,
@@ -40,6 +41,9 @@ const initialForm: BookingForm = {
 
 export default function ConsultationModal({ isOpen, onClose }: ConsultationModalProps) {
   const { language, t } = useLanguage();
+  const { content } = useSiteContent();
+  const fc = content.forms;
+  const isEn = language === 'en';
   const todayStr = useMemo(() => getTodayDateString(), []);
 
   const [form, setForm] = useState<BookingForm>(initialForm);
@@ -63,13 +67,14 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
     };
   }, [isOpen]);
 
-  const serviceOptions = [
-    t('taxationTitle'),
-    t('appellateTitle'),
-    t('auditingTitle'),
-    t('businessSetupTitle'),
-    language === 'en' ? 'Other Advisory Inquiry' : 'अन्य सलाहकार पूछताछ',
-  ];
+  // Editable in /admin → Forms. The Hindi page shows translations only while the list is unchanged.
+  const servicesUnchanged =
+    fc.consultationServices.length === DEFAULT_CONSULTATION_SERVICES.length &&
+    fc.consultationServices.every((s, i) => s === DEFAULT_CONSULTATION_SERVICES[i]);
+  const serviceOptions =
+    isEn || !servicesUnchanged
+      ? fc.consultationServices.filter((s) => s.trim() !== '')
+      : [t('taxationTitle'), t('appellateTitle'), t('auditingTitle'), t('businessSetupTitle'), 'अन्य सलाहकार पूछताछ'];
 
   const clearFieldError = (field: string) => {
     setFieldErrors((prev) => {
@@ -262,17 +267,17 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
             {/* Header */}
             <div className="mb-6 pr-8">
               <span className="inline-block text-[10px] tracking-[0.25em] uppercase font-bold bg-[#17332A] text-[#85D334] dark:bg-[#85D334] dark:text-[#17332A] px-3 py-1 rounded-full mb-3">
-                {language === 'en' ? 'Appointment Desk' : 'परामर्श बुकिंग'}
+                {isEn ? fc.consultationBadge : 'परामर्श बुकिंग'}
               </span>
               <h3
                 id="consultation-modal-title"
                 className="text-2xl sm:text-3xl font-black tracking-tight uppercase text-[#17332A] dark:text-[#F3F1EA]"
               >
-                {t('bookConsultation')}
+                {isEn ? fc.consultationTitle : t('bookConsultation')}
               </h3>
               <p className="text-sm text-[#17332A]/75 dark:text-[#F3F1EA]/75 mt-1">
-                {language === 'en'
-                  ? 'Mon – Sat, 11:00 AM to 6:00 PM (Closed on Sundays & Public Holidays).'
+                {isEn
+                  ? fc.consultationHoursNote
                   : 'सोमवार – शनिवार, सुबह 11:00 से शाम 6:00 बजे तक (रविवार व सार्वजनिक अवकाश पर बंद)।'}
               </p>
             </div>
@@ -284,7 +289,7 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
                     <CheckCircle2 className="w-6 h-6 text-[#85D334] shrink-0" />
                     <h4 className="text-lg font-bold uppercase tracking-wider">
                       {deliveredToSheet
-                        ? (language === 'en' ? 'Consultation Booked Successfully' : 'परामर्श सफलतापूर्वक बुक हुआ')
+                        ? (isEn ? fc.consultationSuccessTitle : 'परामर्श सफलतापूर्वक बुक हुआ')
                         : (language === 'en' ? 'Consultation Request Ready' : 'परामर्श अनुरोध तैयार है')}
                     </h4>
                   </div>
@@ -504,7 +509,7 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
                 >
                   {submitting
                     ? (language === 'en' ? 'Submitting...' : 'भेजा जा रहा है...')
-                    : (language === 'en' ? 'Confirm Consultation' : 'परामर्श की पुष्टि करें')}
+                    : (isEn ? fc.consultationSubmitLabel : 'परामर्श की पुष्टि करें')}
                 </button>
               </form>
             )}
