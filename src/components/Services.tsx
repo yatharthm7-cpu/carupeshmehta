@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { FileText, Building2, Briefcase, Calculator, X, CheckCircle2, Calendar } from 'lucide-react';
+import { FileText, Building2, Briefcase, Calculator, X, CheckCircle2 } from 'lucide-react';
 import { useLanguage } from '../LanguageContext';
 import { useSiteContent, type EditableServiceCard } from '../SiteContentContext';
-import { Link } from '../RouterContext';
 
 interface ServicesProps {
   onOpenConsultation: () => void;
@@ -190,30 +189,9 @@ export default function Services({ onOpenConsultation }: ServicesProps) {
                 ))}
               </div>
 
-              <p className="text-[11px] font-mono text-[#17332A]/60 dark:text-[#F3F1EA]/60 mb-6 leading-relaxed">
+              <p className="text-[11px] font-mono text-[#17332A]/60 dark:text-[#F3F1EA]/60 leading-relaxed">
                 {selectedService.note}
               </p>
-
-              <div className="flex flex-col sm:flex-row gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedService(null);
-                    onOpenConsultation();
-                  }}
-                  className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-5 bg-[#17332A] hover:bg-[#85D334] text-[#F3F1EA] hover:text-[#17332A] dark:bg-[#85D334] dark:hover:bg-[#74BE29] dark:text-[#17332A] text-[10px] tracking-[0.2em] font-black uppercase rounded-sm transition-colors cursor-pointer"
-                >
-                  <Calendar size={14} />
-                  {t('bookConsultation')}
-                </button>
-                <Link
-                  to="/contact"
-                  onClick={() => setSelectedService(null)}
-                  className="inline-flex items-center justify-center py-3.5 px-5 border border-[#17332A]/25 dark:border-[#F3F1EA]/25 text-[#17332A] dark:text-[#F3F1EA] hover:border-[#85D334] text-[10px] tracking-[0.2em] font-bold uppercase rounded-sm transition-colors"
-                >
-                  Contact Office
-                </Link>
-              </div>
             </motion.div>
           </div>
         )}
