@@ -171,7 +171,7 @@ export async function endAllAdminSessions(): Promise<boolean> {
 }
 
 function cookieSecurePart(): string {
-  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  const isProd = process.env.NODE_ENV === 'production';
   return isProd ? '; Secure' : '';
 }
 

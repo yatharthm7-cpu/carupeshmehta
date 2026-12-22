@@ -243,7 +243,7 @@ export default function AdminPanel() {
 
           {!adminConfigured && (
             <div className="mb-5 p-3.5 rounded-sm bg-[#17332A] text-[#85D334] border border-[#85D334]/40 text-xs font-mono">
-              Add <strong>ADMIN_PASSWORD</strong> in Vercel → Settings → Environment Variables and redeploy to activate login.
+              Admin login is not set up on the server yet. Add <strong>ADMIN_PASSWORD_HASH</strong> and <strong>ADMIN_SESSION_SECRET</strong> to the server's <strong>.env</strong> file and restart the app to activate login.
             </div>
           )}
 

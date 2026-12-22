@@ -1,16 +1,16 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { SECURITY_HEADERS, createRateLimiter, isAllowedOrigin, callGoogleScript } from '../lib/security.js';
+import { SECURITY_HEADERS, createRateLimiter, isAllowedOrigin, requestHost, callGoogleScript } from '../lib/security.js';
 import { getLiveAdminSession } from '../lib/adminAuth.js';
 import { siteContentSchema, describeContentIssues } from '../lib/siteContentSchema.js';
 
-type VercelRequest = IncomingMessage & {
+type ApiRequest = IncomingMessage & {
   body?: unknown;
   headers: Record<string, string | string[] | undefined>;
 };
 
-type VercelResponse = ServerResponse & {
-  status: (code: number) => VercelResponse;
-  json: (body: unknown) => VercelResponse;
+type ApiResponse = ServerResponse & {
+  status: (code: number) => ApiResponse;
+  json: (body: unknown) => ApiResponse;
 };
 
 const checkSaveRateLimit = createRateLimiter({
@@ -18,14 +18,14 @@ const checkSaveRateLimit = createRateLimiter({
   maxRequests: 20,
 });
 
-function getClientIp(req: VercelRequest): string {
+function getClientIp(req: ApiRequest): string {
   const forwarded = req.headers['x-forwarded-for'];
   if (typeof forwarded === 'string') return forwarded.split(',')[0].trim();
   if (Array.isArray(forwarded) && forwarded.length > 0) return forwarded[0].trim();
   return req.socket?.remoteAddress || 'unknown';
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: ApiRequest, res: ApiResponse) {
   for (const [header, value] of Object.entries(SECURITY_HEADERS)) {
     res.setHeader(header, value);
   }
@@ -54,7 +54,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'POST') {
     res.setHeader('Cache-Control', 'no-store');
     const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
-    const host = typeof req.headers.host === 'string' ? req.headers.host : undefined;
+    const host = requestHost(req.headers);
     if (!isAllowedOrigin(origin, host)) {
       return res.status(403).json({ error: 'Forbidden origin' });
     }

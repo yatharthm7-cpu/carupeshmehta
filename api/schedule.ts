@@ -6,19 +6,20 @@ import {
   SECURITY_HEADERS,
   createRateLimiter,
   isAllowedOrigin,
+  requestHost,
   createMailTransporter,
   forwardToGoogleScript,
   checkSharedRateLimit,
 } from '../lib/security.js';
 
-type VercelRequest = IncomingMessage & {
+type ApiRequest = IncomingMessage & {
   body?: unknown;
   headers: Record<string, string | string[] | undefined>;
 };
 
-type VercelResponse = ServerResponse & {
-  status: (code: number) => VercelResponse;
-  json: (body: unknown) => VercelResponse;
+type ApiResponse = ServerResponse & {
+  status: (code: number) => ApiResponse;
+  json: (body: unknown) => ApiResponse;
 };
 
 const checkRateLimit = createRateLimiter({
@@ -26,7 +27,7 @@ const checkRateLimit = createRateLimiter({
   maxRequests: 5,
 });
 
-function getClientIp(req: VercelRequest): string {
+function getClientIp(req: ApiRequest): string {
   const forwarded = req.headers['x-forwarded-for'];
   if (typeof forwarded === 'string') {
     return forwarded.split(',')[0].trim();
@@ -37,7 +38,7 @@ function getClientIp(req: VercelRequest): string {
   return req.socket?.remoteAddress || 'unknown';
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: ApiRequest, res: ApiResponse) {
   for (const [header, value] of Object.entries(SECURITY_HEADERS)) {
     res.setHeader(header, value);
   }
@@ -49,7 +50,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
-  const host = typeof req.headers.host === 'string' ? req.headers.host : undefined;
+  const host = requestHost(req.headers);
   if (!isAllowedOrigin(origin, host)) {
     return res.status(403).json({ error: 'Forbidden origin' });
   }
@@ -147,7 +148,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       delivered: Boolean(sheetsResult.ok || transporter),
     });
   } catch (error) {
-    console.error('Vercel /api/schedule error:', error instanceof Error ? error.message : 'Unknown error');
+    console.error('/api/schedule error:', error instanceof Error ? error.message : 'Unknown error');
     return res.status(500).json({ error: 'Unable to process request right now' });
   }
 }

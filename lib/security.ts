@@ -222,6 +222,22 @@ export function createRateLimiter(options: { windowMs: number; maxRequests: numb
   };
 }
 
+/** The site's own public addresses, always accepted as request origins. */
+const SITE_ORIGINS = ['https://carupeshmehta.com', 'https://www.carupeshmehta.com'];
+
+/**
+ * The host the browser asked for. Behind the hosting's reverse proxy the Host header
+ * is the internal upstream (e.g. localhost:3000), so prefer the proxy's
+ * X-Forwarded-Host. Browsers cannot set either header on a cross-site request, so
+ * this stays safe for the Origin check below.
+ */
+export function requestHost(headers: Record<string, string | string[] | undefined>): string | undefined {
+  const forwarded = headers['x-forwarded-host'];
+  const raw = (Array.isArray(forwarded) ? forwarded[0] : forwarded) || headers.host;
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return typeof value === 'string' && value ? value.split(',')[0].trim() : undefined;
+}
+
 /**
  * Verify request Origin matches allowed hosts (protects POST APIs against cross-site abuse).
  */
@@ -231,6 +247,10 @@ export function isAllowedOrigin(origin: string | undefined, host: string | undef
   try {
     const parsedOrigin = new URL(origin);
     if (host && parsedOrigin.host === host) {
+      return true;
+    }
+
+    if (SITE_ORIGINS.includes(parsedOrigin.origin)) {
       return true;
     }
 
@@ -291,7 +311,7 @@ export function createMailTransporter() {
 /**
  * Call the Google Apps Script Web App. Returns the parsed JSON when the script
  * answered { success: true }, otherwise null. Details are logged on the server
- * only (Vercel → Logs) and never returned to the browser.
+ * only (the hosting's worker log) and never returned to the browser.
  */
 export async function callGoogleScript(
   type: string,

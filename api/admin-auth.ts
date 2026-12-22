@@ -3,6 +3,7 @@ import {
   SECURITY_HEADERS,
   createRateLimiter,
   isAllowedOrigin,
+  requestHost,
   callGoogleScript,
   checkSharedRateLimit,
 } from '../lib/security.js';
@@ -23,14 +24,14 @@ import {
   setSessionAndClearOtpCookies,
 } from '../lib/adminAuth.js';
 
-type VercelRequest = IncomingMessage & {
+type ApiRequest = IncomingMessage & {
   body?: unknown;
   headers: Record<string, string | string[] | undefined>;
 };
 
-type VercelResponse = ServerResponse & {
-  status: (code: number) => VercelResponse;
-  json: (body: unknown) => VercelResponse;
+type ApiResponse = ServerResponse & {
+  status: (code: number) => ApiResponse;
+  json: (body: unknown) => ApiResponse;
 };
 
 // Quick first line of defence inside this one server copy. The real limits are
@@ -44,26 +45,26 @@ const OTP_WINDOW = 5 * 60;
 
 const UNAVAILABLE = 'Admin sign-in is temporarily unavailable. Please try again later.';
 
-function getClientIp(req: VercelRequest): string {
+function getClientIp(req: ApiRequest): string {
   const forwarded = req.headers['x-forwarded-for'];
   if (typeof forwarded === 'string') return forwarded.split(',')[0].trim();
   if (Array.isArray(forwarded) && forwarded.length > 0) return forwarded[0].trim();
   return req.socket?.remoteAddress || 'unknown';
 }
 
-function tooMany(res: VercelResponse, retryAfterSeconds: number, message: string) {
+function tooMany(res: ApiResponse, retryAfterSeconds: number, message: string) {
   res.setHeader('Retry-After', String(retryAfterSeconds));
   return res.status(429).json({ error: message });
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: ApiRequest, res: ApiResponse) {
   for (const [header, value] of Object.entries(SECURITY_HEADERS)) {
     res.setHeader(header, value);
   }
   res.setHeader('Cache-Control', 'no-store');
 
   const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
-  const host = typeof req.headers.host === 'string' ? req.headers.host : undefined;
+  const host = requestHost(req.headers);
   const adminConfigured = isAdminPasswordConfigured() && isSessionSecretConfigured();
 
   // Check current session

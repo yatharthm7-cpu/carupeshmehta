@@ -9,7 +9,7 @@
  *
  * Security:
  * - Set Script Property `WEBHOOK_SECRET` (Project Settings -> Script Properties)
- *   to match `GOOGLE_APPS_SCRIPT_SECRET` in Vercel / .env.
+ *   to match `GOOGLE_APPS_SCRIPT_SECRET` in the website server's .env.
  */
 
 const NOTIFY_EMAIL = 'admin@carupeshmehta.com';
@@ -261,7 +261,7 @@ function handleSendAdminOtp(payload, timestamp) {
       'Requested At: ' + timestamp,
       'Expires In: 5 minutes',
       '',
-      'If you did not attempt to sign in to /admin, please ignore this email and change ADMIN_PASSWORD in Vercel immediately.',
+      'If you did not attempt to sign in to /admin, please ignore this email and change the admin password on the website server immediately.',
     ].join('\n'),
   });
 

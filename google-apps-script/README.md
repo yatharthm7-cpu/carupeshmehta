@@ -23,7 +23,7 @@ This connects both your **Articleship Application Form** (with Resume/CV upload)
 
 ## Updating the script later
 After pasting a new `Code.gs`, go to **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**.
-The Web App address stays the same, so nothing changes in Vercel.
+The Web App address stays the same, so nothing changes on the website server.
 
 ## Step 3: Deploy as Web App
 1. Click **Deploy → New deployment** (top right).
@@ -33,11 +33,11 @@ The Web App address stays the same, so nothing changes in Vercel.
    - **Who has access**: `Anyone` *(safe because our secret `WEBHOOK_SECRET` blocks unauthorized callers)*
 4. Click **Deploy**, authorize the Google Drive / Sheets / Mail permissions, and **copy the Web App URL** (ends in `/exec`).
 
-## Step 4: Add to Vercel Environment Variables
-1. Open your Vercel project → **Settings → Environment Variables**.
-2. Add these 2 variables:
-   - `GOOGLE_APPS_SCRIPT_URL` = *(paste your Web App `/exec` URL)*
-   - `GOOGLE_APPS_SCRIPT_SECRET` = *(paste the exact same `WEBHOOK_SECRET` value)*
-3. Click **Redeploy**.
+## Step 4: Add to the website server's .env
+1. On the hosting (cp.urlsoftware.com → Files), open the `.env` file in the website's deploy folder.
+2. Add these 2 lines:
+   - `GOOGLE_APPS_SCRIPT_URL=` *(paste your Web App `/exec` URL)*
+   - `GOOGLE_APPS_SCRIPT_SECRET=` *(paste the exact same `WEBHOOK_SECRET` value)*
+3. Restart the Node.js worker process so it reads the new values.
 
 Done! Every new Articleship application and Consultation request will now automatically appear in your Google Sheet, save uploaded CVs to your Google Drive folder (`CA Rupesh Mehta - Articleship Resumes`), and email `admin@carupeshmehta.com`.

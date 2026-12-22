@@ -2,7 +2,7 @@
 // Makes the value for ADMIN_PASSWORD_HASH.
 // Usage:  node scripts/hash-admin-password.mjs
 // Type the password when asked (it is read from the keyboard, not the command line,
-// so it never lands in your shell history). Paste the printed line into Vercel as
+// so it never lands in your shell history). Paste the printed line into the server's .env as
 // ADMIN_PASSWORD_HASH, then delete ADMIN_PASSWORD there.
 import crypto from 'node:crypto';
 import readline from 'node:readline';

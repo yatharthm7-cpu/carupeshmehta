@@ -2,13 +2,13 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import { SECURITY_HEADERS, createRateLimiter, callGoogleScript } from '../lib/security.js';
 import { getLiveAdminSession } from '../lib/adminAuth.js';
 
-type VercelRequest = IncomingMessage & {
+type ApiRequest = IncomingMessage & {
   headers: Record<string, string | string[] | undefined>;
 };
 
-type VercelResponse = ServerResponse & {
-  status: (code: number) => VercelResponse;
-  json: (body: unknown) => VercelResponse;
+type ApiResponse = ServerResponse & {
+  status: (code: number) => ApiResponse;
+  json: (body: unknown) => ApiResponse;
 };
 
 const checkReadRateLimit = createRateLimiter({
@@ -16,14 +16,14 @@ const checkReadRateLimit = createRateLimiter({
   maxRequests: 30,
 });
 
-function getClientIp(req: VercelRequest): string {
+function getClientIp(req: ApiRequest): string {
   const forwarded = req.headers['x-forwarded-for'];
   if (typeof forwarded === 'string') return forwarded.split(',')[0].trim();
   if (Array.isArray(forwarded) && forwarded.length > 0) return forwarded[0].trim();
   return req.socket?.remoteAddress || 'unknown';
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default async function handler(req: ApiRequest, res: ApiResponse) {
   for (const [header, value] of Object.entries(SECURITY_HEADERS)) {
     res.setHeader(header, value);
   }

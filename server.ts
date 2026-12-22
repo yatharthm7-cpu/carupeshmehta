@@ -9,9 +9,10 @@ import {
   PRODUCTION_CSP,
   createRateLimiter,
   isAllowedOrigin,
+  requestHost,
   createMailTransporter,
 } from './lib/security.js';
-// The same handlers Vercel runs, so a Node host behaves exactly like the Vercel deployment.
+// API route handlers
 import adminAuthHandler from './api/admin-auth.js';
 import contentHandler from './api/content.js';
 import submissionsHandler from './api/submissions.js';
@@ -19,7 +20,13 @@ import scheduleHandler from './api/schedule.js';
 import articleshipHandler from './api/articleship.js';
 import healthHandler from './api/health.js';
 
-dotenv.config();
+// Settings come from .env. Each deploy replaces deploys/current, so the live server
+// keeps its .env in the website home folder (two levels up, outside public_html);
+// a .env next to the app (local development) is read first and wins.
+dotenv.config({
+  path: [path.resolve(process.cwd(), '.env'), path.resolve(process.cwd(), '..', '..', '.env')],
+  quiet: true,
+});
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ApiHandler = (req: any, res: any) => unknown;
@@ -67,7 +74,7 @@ async function startServer() {
   });
 
   const guardApiPost = (req: Request, res: Response, next: NextFunction) => {
-    if (!isAllowedOrigin(req.headers.origin, req.headers.host)) {
+    if (!isAllowedOrigin(req.headers.origin, requestHost(req.headers))) {
       return res.status(403).json({ error: 'Forbidden origin' });
     }
 
@@ -133,7 +140,7 @@ async function startServer() {
     }
   });
 
-  // Shared handlers (identical to the Vercel functions in /api)
+  // API handlers from /api
   const adminJsonParser = express.json({ limit: '16kb', strict: true });
   const contentJsonParser = express.json({ limit: '256kb', strict: true });
   app.all('/api/admin-auth', adminJsonParser, mountHandler(adminAuthHandler));
