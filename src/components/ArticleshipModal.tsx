@@ -449,7 +449,7 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
 
                   <div>
                     <label htmlFor="art-phone" className="block text-[10px] tracking-[0.18em] font-bold uppercase text-[#17332A]/85 dark:text-[#85D334] mb-1.5">
-                      Phone Number (10 Digits) <span className="text-red-600 dark:text-[#85D334]">*</span>
+                      Phone Number <span className="text-red-600 dark:text-[#85D334]">*</span>
                     </label>
                     <div className="relative">
                       <Phone size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#17332A]/50 dark:text-[#85D334]" />
@@ -465,6 +465,7 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
                           setPhone(digitsOnly);
                           if (errors.phone) setErrors((p) => ({ ...p, phone: '' }));
                         }}
+                        placeholder="10-digit mobile number"
                         className={`${inputBase} pl-10 pr-4 py-3 ${errors.phone ? 'border-red-500' : 'border-[#17332A]/20 dark:border-[#F3F1EA]/20'}`}
                       />
                     </div>
@@ -593,21 +594,6 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
                   )}
                 </div>
 
-                {/* Where do you see yourself after 15-20 years? (Optional) */}
-                <div>
-                  <label htmlFor="art-vision-15-20" className="block text-[10px] tracking-[0.18em] font-bold uppercase text-[#17332A]/85 dark:text-[#85D334] mb-1.5">
-                    {fa.articleshipVisionLongLabel} <span className="opacity-60 font-normal">(Optional)</span>
-                  </label>
-                  <textarea
-                    id="art-vision-15-20"
-                    rows={3}
-                    value={careerVision15to20}
-                    onChange={(e) => setCareerVision15to20(e.target.value)}
-                    placeholder="Share your long-term vision (15-20 years)..."
-                    className={`${inputBase} px-4 py-3 resize-none border-[#17332A]/20 dark:border-[#F3F1EA]/20`}
-                  />
-                </div>
-
                 {/* Where do you see yourself in the professional career after 5-15 years? (Optional) */}
                 <div>
                   <label htmlFor="art-vision-5-15" className="block text-[10px] tracking-[0.18em] font-bold uppercase text-[#17332A]/85 dark:text-[#85D334] mb-1.5">
@@ -623,10 +609,25 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
                   />
                 </div>
 
+                {/* Where do you see yourself after 15-20 years? (Optional) */}
+                <div>
+                  <label htmlFor="art-vision-15-20" className="block text-[10px] tracking-[0.18em] font-bold uppercase text-[#17332A]/85 dark:text-[#85D334] mb-1.5">
+                    {fa.articleshipVisionLongLabel} <span className="opacity-60 font-normal">(Optional)</span>
+                  </label>
+                  <textarea
+                    id="art-vision-15-20"
+                    rows={3}
+                    value={careerVision15to20}
+                    onChange={(e) => setCareerVision15to20(e.target.value)}
+                    placeholder="Share your long-term vision (15-20 years)..."
+                    className={`${inputBase} px-4 py-3 resize-none border-[#17332A]/20 dark:border-[#F3F1EA]/20`}
+                  />
+                </div>
+
                 {/* Preferred Joining Date (DD/MM/YYYY, Future dates only) */}
                 <div>
                   <label htmlFor="art-joining-date" className="block text-[10px] tracking-[0.18em] font-bold uppercase text-[#17332A]/85 dark:text-[#85D334] mb-1.5">
-                    Preferred Joining Date (DD/MM/YYYY — Future Date Only) <span className="text-red-600 dark:text-[#85D334]">*</span>
+                    Preferred Joining Date (DD/MM/YYYY) <span className="text-red-600 dark:text-[#85D334]">*</span>
                   </label>
                   <div className="relative">
                     <Calendar size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#17332A]/50 dark:text-[#85D334] pointer-events-none" />
@@ -662,7 +663,7 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
                 {/* Upload Resume / CV (Last Question) */}
                 <div>
                   <label htmlFor="art-resume" className="block text-[10px] tracking-[0.18em] font-bold uppercase text-[#17332A]/85 dark:text-[#85D334] mb-1.5">
-                    Upload Resume / CV (PDF, DOC, DOCX — Max 2 MB) <span className="text-red-600 dark:text-[#85D334]">*</span>
+                    Upload Resume / CV (PDF, DOC, DOCX) <span className="text-red-600 dark:text-[#85D334]">*</span>
                   </label>
                   <label
                     htmlFor="art-resume"

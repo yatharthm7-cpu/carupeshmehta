@@ -1215,8 +1215,8 @@ export default function AdminPanel() {
                   onChange={(e) => setForms({ articleshipAreas: e.target.value.split('\n') })}
                 />
               </div>
-              {formText('articleshipVisionLongLabel', 'Question: long-term vision (optional answer)')}
               {formText('articleshipVisionMidLabel', 'Question: mid-term career goals (optional answer)')}
+              {formText('articleshipVisionLongLabel', 'Question: long-term vision (optional answer)')}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {formText('articleshipSubmitLabel', 'Submit button text')}
                 {formText('articleshipSuccessTitle', 'Message after applying')}
