@@ -14,6 +14,26 @@ export default function Contact() {
   const telHref = `tel:${c.directLine.replace(/[^+\d]/g, '')}`;
   const [formState, setFormState] = useState({ state: 'idle' });
   const [activeTab, setActiveTab] = useState<'message' | 'schedule'>('message');
+  const [emailCopied, setEmailCopied] = useState(false);
+
+  // mailto: only works when a mail app is set up (often not on desktop Chrome),
+  // so also offer Gmail web compose and copy-to-clipboard.
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(c.email);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = c.email;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setEmailCopied(true);
+    window.setTimeout(() => setEmailCopied(false), 2000);
+  };
 
   const messageSchema = z.object({
     name: z.string().min(2, { message: language === 'en' ? 'Name must be at least 2 characters.' : 'नाम कम से कम २ अक्षरों का होना चाहिए।' }),
@@ -194,10 +214,35 @@ export default function Contact() {
                 </h4>
                 <a
                   href={`mailto:${c.email}`}
-                  className="text-sm text-[#F3F1EA]/85 hover:text-[#85D334] underline decoration-[#85D334]/40 underline-offset-4 transition-colors font-mono"
+                  className="text-sm text-[#F3F1EA]/85 hover:text-[#85D334] underline decoration-[#85D334]/40 underline-offset-4 transition-colors font-mono py-1"
                 >
                   {c.email}
                 </a>
+                <div className="flex flex-wrap justify-center gap-2 mt-2">
+                  <a
+                    href={`mailto:${c.email}`}
+                    className="text-[9px] bg-[#85D334] text-[#17332A] font-black tracking-wider px-3 py-1.5 rounded-full uppercase hover:bg-[#74BE29] transition-colors"
+                  >
+                    {language === 'en' ? 'Mail App' : 'मेल ऐप'}
+                  </a>
+                  <a
+                    href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(c.email)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[9px] bg-[#85D334] text-[#17332A] font-black tracking-wider px-3 py-1.5 rounded-full uppercase hover:bg-[#74BE29] transition-colors"
+                  >
+                    Gmail
+                  </a>
+                  <button
+                    type="button"
+                    onClick={copyEmail}
+                    className="text-[9px] border border-[#85D334] text-[#85D334] font-black tracking-wider px-3 py-1.5 rounded-full uppercase hover:bg-[#85D334] hover:text-[#17332A] transition-colors cursor-pointer"
+                  >
+                    {emailCopied
+                      ? (language === 'en' ? 'Copied' : 'कॉपी हो गया')
+                      : (language === 'en' ? 'Copy Email' : 'ईमेल कॉपी करें')}
+                  </button>
+                </div>
               </div>
 
               <div className="flex flex-col items-center gap-2 w-full">

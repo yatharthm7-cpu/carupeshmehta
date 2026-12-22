@@ -15,6 +15,7 @@ import WhatsAppWidget from './components/WhatsAppWidget';
 import ConsultationModal from './components/ConsultationModal';
 import AdminPanel from './components/AdminPanel';
 import ErrorBoundary from './components/ErrorBoundary';
+import DisclaimerGate from './components/DisclaimerGate';
 
 const Safe: React.FC<{ children: React.ReactNode }> = ({ children }) => <ErrorBoundary>{children}</ErrorBoundary>;
 
@@ -87,6 +88,7 @@ function AppShell() {
         isOpen={isConsultationOpen}
         onClose={() => setIsConsultationOpen(false)}
       />
+      {currentPath !== '/admin' && <DisclaimerGate />}
     </div>
   );
 }

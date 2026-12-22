@@ -53,19 +53,19 @@ export default function Navigation({ onOpenConsultation }: NavigationProps) {
   return (
     <header className={`fixed top-0 w-full z-50 transition-all duration-300 ${isScrolled ? 'bg-[#F3F1EA]/95 dark:bg-[#17332A]/95 backdrop-blur-md shadow-sm py-2.5 border-b border-[#17332A]/10 dark:border-[#F3F1EA]/10' : 'bg-[#F3F1EA] dark:bg-[#17332A] py-3.5 border-b border-[#17332A]/10 dark:border-[#F3F1EA]/10'}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center gap-4">
-        <Link to="/" className="flex items-center gap-3 sm:gap-3.5 group flex-shrink-0">
-          <div className="transition-all duration-300">
-            <img 
-              src="/ca-india-logo.png" 
-              alt="CA India - Rupesh Mehta & Associates" 
-              className={`${isScrolled ? 'h-10 sm:h-12' : 'h-12 sm:h-14'} w-auto object-contain transition-all duration-300 group-hover:scale-[1.03]`}
+        <Link to="/" className="flex items-center gap-2 sm:gap-3.5 group min-w-0">
+          <div className="transition-all duration-300 shrink-0">
+            <img
+              src="/ca-india-logo.png"
+              alt="CA India - Rupesh Mehta & Associates"
+              className={`${isScrolled ? 'h-9 sm:h-12' : 'h-10 sm:h-14'} w-auto object-contain transition-all duration-300 group-hover:scale-[1.03]`}
             />
           </div>
-          <div className="hidden sm:flex flex-col border-l-2 border-[#85D334] pl-3">
-            <span className="text-sm lg:text-[15px] font-black tracking-tight uppercase text-[#17332A] dark:text-[#F3F1EA] leading-tight">
+          <div className="flex flex-col min-w-0 border-l-2 border-[#85D334] pl-2 sm:pl-3">
+            <span className="text-[11px] sm:text-sm lg:text-[15px] font-black tracking-tight uppercase text-[#17332A] dark:text-[#F3F1EA] leading-tight">
               {content.brand.firmName}
             </span>
-            <span className="text-[9px] lg:text-[10px] font-bold tracking-[0.22em] uppercase text-[#17332A]/65 dark:text-[#85D334] mt-0.5">
+            <span className="text-[7px] sm:text-[9px] lg:text-[10px] font-bold tracking-[0.15em] sm:tracking-[0.22em] uppercase text-[#17332A]/65 dark:text-[#85D334] mt-0.5">
               {content.brand.subtitle}
             </span>
           </div>
@@ -128,11 +128,11 @@ export default function Navigation({ onOpenConsultation }: NavigationProps) {
         </nav>
 
         {/* Mobile controls */}
-        <div className="flex items-center gap-3 xl:hidden">
-          {/* Language Selector mobile icon */}
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 xl:hidden">
+          {/* Language Selector mobile icon (phones use the switch inside the menu) */}
           <button
             onClick={() => setLanguage(language === 'en' ? 'hi' : 'en')}
-            className="p-2.5 bg-[#E9E6DC] dark:bg-[#0F231D] hover:bg-[#85D334]/25 dark:hover:bg-[#21473B] border border-[#17332A]/10 dark:border-[#F3F1EA]/15 rounded-full text-[#17332A] dark:text-[#F3F1EA] transition-colors cursor-pointer flex items-center justify-center gap-1"
+            className="hidden sm:flex p-2.5 bg-[#E9E6DC] dark:bg-[#0F231D] hover:bg-[#85D334]/25 dark:hover:bg-[#21473B] border border-[#17332A]/10 dark:border-[#F3F1EA]/15 rounded-full text-[#17332A] dark:text-[#F3F1EA] transition-colors cursor-pointer items-center justify-center gap-1"
             title="Switch Language"
           >
             <Globe size={13} className="text-[#17332A] dark:text-[#85D334]" />
