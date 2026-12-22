@@ -465,7 +465,6 @@ export default function ArticleshipModal({ isOpen, onClose }: ArticleshipModalPr
                           setPhone(digitsOnly);
                           if (errors.phone) setErrors((p) => ({ ...p, phone: '' }));
                         }}
-                        placeholder="10-digit mobile number"
                         className={`${inputBase} pl-10 pr-4 py-3 ${errors.phone ? 'border-red-500' : 'border-[#17332A]/20 dark:border-[#F3F1EA]/20'}`}
                       />
                     </div>

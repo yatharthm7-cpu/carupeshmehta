@@ -431,7 +431,6 @@ export default function ConsultationModal({ isOpen, onClose }: ConsultationModal
                         required
                         value={form.phone}
                         onChange={(e) => handleChange('phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
-                        placeholder="9876543210"
                         className={`w-full pl-10 pr-4 py-3 bg-[#E9E6DC]/70 dark:bg-[#0F231D] border ${fieldErrors.phone ? 'border-red-500' : 'border-[#17332A]/20 dark:border-[#F3F1EA]/20'} focus:border-[#85D334] rounded-sm text-sm text-[#17332A] dark:text-[#F3F1EA] placeholder:text-[#17332A]/45 dark:placeholder:text-[#F3F1EA]/45 focus:outline-none transition-colors`}
                       />
                     </div>
